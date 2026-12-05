@@ -137,6 +137,14 @@
       "label": "Figure 1"
     },
     {
+      "bid": "b165",
+      "kind": "table",
+      "section": "2 IFBench & IFTrain: Measuring and Training Precise IF",
+      "page": 3,
+      "label": "Figure 1 — numerical labels",
+      "text": "Numerical labels transcribed from Figure 1. Single-turn setting.\nGroup | Model | IFEval | IFBench\nOff-the-shelf | Qwen 3 8B | 86.3 | 35.0\nOff-the-shelf | Qwen 3 32B | 85.6 | 37.3\nOff-the-shelf | Gemini 2.5 Pro | 65.4 | 52.3\nOff-the-shelf | Claude 4 Sonnet | 91.3 | 42.3\nOff-the-shelf | OpenAI o3 | 95.0 | 69.3\nOff-the-shelf | DeepSeek R1 0528 | 84.1 | 38.0\nIF-RLVR | OLMo2 Base | 70.4 | 47.3\nIF-RLVR | Llama 3.1 Base | 88.2 | 52.7\nIF-RLVR | Qwen 2.5 Base | 87.8 | 53.7\nIF-RLVR | OLMo2 Instruct | 74.5 | 44.7\nIF-RLVR | Tulu 3 DPO | 92.2 | 43.3\nIF-RLVR | Qwen 2.5 Instruct | 89.1 | 48.7"
+    },
+    {
       "bid": "b018",
       "kind": "text",
       "section": "1 Introduction",
@@ -368,6 +376,14 @@
       "page": 5,
       "text": "Figure 2: Training on 1 - 6 constraints per instruction. (Tülu-DPO policy)",
       "label": "Figure 2"
+    },
+    {
+      "bid": "b166",
+      "kind": "table",
+      "section": "4.1 Training on Multiple Constraints",
+      "page": 5,
+      "label": "Figure 2 — approximate readings",
+      "text": "Figure 2 plots IFEval accuracy versus training steps for six upper limits on the number of constraints per instruction, using the Tülu-DPO policy. The following are approximate readings of the plotted lines near two labeled steps, estimated from the vertical axis of the published PDF.\nTraining steps | Up to 1 constraint | Up to 2 | Up to 3 | Up to 4 | Up to 5 | Up to 6\n1500 | 85.4 | 85.2 | 79.1 | 88.6 | 87.9 | 88.7\n2000 | 86.5 | 87.4 | 79.9 | 89.8 | 88.0 | 90.0\nThese are readings from the graph, not exact logged values or averages over the full training run."
     },
     {
       "bid": "b051",
