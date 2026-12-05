@@ -1,0 +1,6 @@
+{"instance_id":"cub_01","verdict":"overclaimed","supporting_eids":["b051","b452"],"rationale":"В основном тексте указано 12 промптов, хотя в приложении для отдельных наборов указано от 11 до 12.","review_status":"draft"}
+{"instance_id":"cub_02","verdict":"warranted","supporting_eids":["b033","b179","b180","b181"],"rationale":"В таблице 6 есть результаты всех семи методов на каждом из трёх датасетов.","review_status":"draft"}
+{"instance_id":"cub_03","verdict":"warranted","supporting_eids":["b179","b180","b181"],"rationale":"В режиме Regular на NQ самый высокий балл у GPT-4.1 (63,5), а на DRUID у Command A (74,2).","review_status":"draft"}
+{"instance_id":"cub_04","verdict":"warranted","supporting_eids":["b088"],"rationale":"В таблице 4 корреляции на CounterFact (0,35) и NQ (0,37) положительные и близки к 0,36.","review_status":"draft"}
+{"instance_id":"cub_05","verdict":"insufficient","supporting_eids":["b099","b536"],"rationale":"Авторы называют связь слабой, но не приводят точные значения, по которым её можно проверить в каждом условии.","review_status":"draft"}
+{"instance_id":"cub_06","verdict":"warranted","supporting_eids":["b063","b079"],"rationale":"На рисунке 3 среднее изменение балла на NQ и DRUID близко к нулю, поэтому в среднем методы мало влияли на результат.","review_status":"draft"}
