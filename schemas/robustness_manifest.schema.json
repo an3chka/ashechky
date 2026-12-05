@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source_instance_id", "variant_instance_id", "transformation", "semantic_equivalence_checked", "checked_by"],
+  "properties": {
+    "source_instance_id": {"type": "string", "minLength": 1},
+    "variant_instance_id": {"type": "string", "minLength": 1},
+    "transformation": {"enum": ["claim_paraphrase", "article_format"]},
+    "semantic_equivalence_checked": {"type": "boolean"},
+    "checked_by": {"type": ["string", "null"], "minLength": 1}
+  }
+}

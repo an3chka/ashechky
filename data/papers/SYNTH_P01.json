@@ -1,0 +1,9 @@
+{
+  "paper_id": "SYNTH_P01",
+  "title": "Synthetic paper for a software smoke test",
+  "blocks": [
+    {"bid": "b001", "kind": "text", "section": "Methods", "page": 1, "text": "We evaluate Method Z and Baseline R on Dataset A and Dataset B. The metric is test accuracy in percent."},
+    {"bid": "b002", "kind": "table", "section": "Results", "page": 2, "label": "Table 1", "text": "Dataset | Method Z accuracy | Baseline R accuracy\nDataset A | 82.0% | 79.5%\nDataset B | 77.0% | 80.4%"},
+    {"bid": "b003", "kind": "text", "section": "Discussion", "page": 3, "text": "Both datasets are from the same domain. We do not make a claim about unseen domains."}
+  ]
+}

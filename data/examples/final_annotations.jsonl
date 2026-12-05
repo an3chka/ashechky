@@ -1,0 +1,1 @@
+{"instance_id":"demo_01","method":"final","verdict":"warranted","supporting_eids":["b002"],"rationale":"Table 1 reports 82.0% for Method Z on Dataset A.","annotator_id":"synthetic_1","reviewer_id":"synthetic_2","changes_from_raw":[],"review_status":"agreed","human_minutes":0}

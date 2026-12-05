@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["paper_id", "title", "source", "authors", "year", "version"],
+  "properties": {
+    "paper_id": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "minLength": 1},
+    "authors": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "year": {"type": ["integer", "null"], "minimum": 1800},
+    "version": {"type": "string", "minLength": 1}
+  }
+}
