@@ -40,14 +40,16 @@ python scripts/check_submission.py --data-dir data/submission
 До просмотра ответов моделей соберите самостоятельную разметку по обеим статьям. Используйте синтетический пример и CUB для отладки. Контрольную статью IFBench запускайте с зафиксированной версией кода и настройками.
 
 ```bash
-python run.py --method baseline --input data/submission/inputs.jsonl --output data/submission/llm_raw.jsonl
-python run.py --method agent --input data/submission/inputs.jsonl --output data/submission/agent_raw.jsonl
+python run.py --method baseline --input data/submission/inputs.jsonl --output data/submission/llm_raw.jsonl --max-context-chars 6500
+python run.py --method agent --input data/submission/inputs.jsonl --output data/submission/agent_raw.jsonl --max-context-chars 6500
 python scripts/validate.py --kind prediction --path data/submission/agent_raw.jsonl --inputs data/submission/inputs.jsonl
 ```
 
 Baseline получает всю статью, если она помещается в лимит, иначе отбирает блоки обычным BM25. Агент извлекает из утверждения имена, метрики и числа, использует их при ранжировании, получает предварительный вердикт и отдельным запросом перепроверяет его. Логи содержат настройки, видимые модели блоки, промежуточные ответы и технические отказы. Техническая ошибка ответа фиксируется в логе, а для такого запуска команда возвращает ненулевой код.
 
-После проверки ответов моделей отдельно запишите исправления и реальное время в `llm_corrected.jsonl` и `agent_corrected.jsonl`. После независимой проверки чужих примеров заполните `reviews.jsonl` и согласуйте `final_annotations.jsonl`. Скрипт метрик возвращает точность вердиктов, micro-precision и micro-recall по ID блоков, случаи ошибок и статистику исправлений.
+Если локальный сервер ответил с тайм-аутом, повторите команду с тем же набором и теми же настройками модели. Укажите файл прошлого прогона через `--resume-log`, новый файл для лога через `--log` и при необходимости увеличьте `--request-timeout`. Валидные ответы из предыдущего прогона будут использованы повторно.
+
+После проверки ответов моделей отдельно запишите исправления и реальное время в `llm_corrected.jsonl` и `agent_corrected.jsonl`. Черновики `data/drafts/reviews_for_*.jsonl` перечисляют примеры для независимой проверки. После сверки с оригиналом заполните поля, соберите `reviews.jsonl` и согласуйте `final_annotations.jsonl`. Скрипт метрик возвращает точность вердиктов, micro-precision и micro-recall по ID блоков, случаи ошибок и статистику исправлений.
 
 ```bash
 python scripts/score.py --inputs data/submission/inputs.jsonl --gold data/submission/final_annotations.jsonl --pred data/submission/llm_raw.jsonl --corrected data/submission/llm_corrected.jsonl
@@ -62,7 +64,7 @@ python scripts/score.py --inputs data/submission/inputs.jsonl --gold data/submis
 
 ```bash
 python scripts/robustness.py prepare --inputs data/submission/inputs.jsonl --checked-paraphrases data/robustness/checked_paraphrases.jsonl --output-dir data/robustness
-python run.py --method agent --input data/robustness/inputs.jsonl --output data/robustness/predictions.jsonl
+python run.py --method agent --input data/robustness/inputs.jsonl --output data/robustness/predictions.jsonl --max-context-chars 6500
 python scripts/robustness.py compare --original data/submission/agent_raw.jsonl --variants data/robustness/predictions.jsonl --manifest data/robustness/manifest.jsonl --gold data/submission/final_annotations.jsonl --inputs data/submission/inputs.jsonl --variant-inputs data/robustness/inputs.jsonl
 ```
 

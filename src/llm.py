@@ -30,10 +30,11 @@ def parse_response(reply):
 
 
 class APIModel:
-    def __init__(self, model, base_url, max_tokens):
+    def __init__(self, model, base_url, max_tokens, timeout=300):
         self.model = model
         self.endpoint = base_url.rstrip("/") + "/chat/completions"
         self.max_tokens = max_tokens
+        self.timeout = timeout
 
     def __call__(self, messages):
         body = {
@@ -50,7 +51,7 @@ class APIModel:
             self.endpoint, data=json.dumps(body).encode("utf-8"), headers=headers
         )
         try:
-            with urllib.request.urlopen(request, timeout=120) as response:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 choice = json.load(response)["choices"][0]
             reply = choice["message"]["content"]
             if not isinstance(reply, str) or not reply:
