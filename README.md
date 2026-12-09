@@ -29,7 +29,7 @@ python run.py --method agent --input data/examples/inputs.jsonl --output outputs
 
 ## Воспроизведение эксперимента
 
-В `data/submission/inputs.jsonl` есть 12 утверждений, по шесть на статью. `manual.jsonl` сейчас содержит шесть записей по IFBench. Черновики CUB в `data/drafts/` отделены от самостоятельной разметки. Проверку формата и ссылок можно запустить до эксперимента.
+В `data/submission/inputs.jsonl` есть 12 утверждений, по шесть на статью. `data/submission/manual.jsonl` содержит записи по обеим статьям. Для записей CUB поле `human_minutes` хранит оценку в 3 минуты для каждого утверждения, середину указанного участницей диапазона 1–5 минут. Индивидуальные времена не замерялись. Время проверки ответов моделей записывается отдельно и используется при сравнении методов.
 
 ```bash
 python scripts/validate.py --kind input --path data/submission/inputs.jsonl
