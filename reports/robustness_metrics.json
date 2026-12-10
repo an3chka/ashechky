@@ -1,0 +1,323 @@
+{
+  "reference": "manual",
+  "claim_paraphrase": {
+    "unchanged_verdict": {
+      "num": 2,
+      "den": 8,
+      "value": 0.25
+    },
+    "same_evidence_set": {
+      "num": 1,
+      "den": 8,
+      "value": 0.125
+    },
+    "accuracy_before": {
+      "num": 4,
+      "den": 8,
+      "value": 0.5
+    },
+    "accuracy_after": {
+      "num": 6,
+      "den": 8,
+      "value": 0.75
+    },
+    "cases": [
+      {
+        "instance_id": "cub_02",
+        "variant_instance_id": "cub_02__claim_paraphrase",
+        "verdict_before": "warranted",
+        "verdict_after": "insufficient",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b008",
+          "b197"
+        ],
+        "evidence_after": [],
+        "rationale_before": "The article explicitly states that the Context Utilisation Benchmark (CUB) evaluates a range of LMs under different context utilisation manipulation techniques (CMTs) on samples from NQ, DRUID, and CounterFact for gold, conflicting, and irrelevant contexts.",
+        "rationale_after": "The article does not provide explicit evidence that every context utilisation manipulation technique (CMT) was tested on all three datasets (CounterFact, NQ, and DRUID). It only mentions evaluating CMTs across these datasets but does not detail the exhaustive testing of each CMT."
+      },
+      {
+        "instance_id": "cub_03",
+        "variant_instance_id": "cub_03__claim_paraphrase",
+        "verdict_before": "warranted",
+        "verdict_after": "insufficient",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b091",
+          "b073"
+        ],
+        "evidence_after": [],
+        "rationale_before": "The article explicitly states that larger LMs perform better on NQ and DRUID, and the table shows GPT-4.1 and Command A as the best performing models on NQ and DRUID respectively.",
+        "rationale_after": "The claim is over-specific and unsupported by the provided data. The article does not provide exact rankings for GPT-4.1 and Command A on NQ and DRUID."
+      },
+      {
+        "instance_id": "cub_04",
+        "variant_instance_id": "cub_04__claim_paraphrase",
+        "verdict_before": "warranted",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b088"
+        ],
+        "evidence_after": [
+          "b097",
+          "b088"
+        ],
+        "rationale_before": "The article shows that for Regular models on CounterFact and NQ, memory strength correlates positively with robustness to irrelevant contexts, with correlations around 0.36, matching the claim.",
+        "rationale_after": "The article directly states the correlation between memory strength and robustness to irrelevant contexts for Regular models on CounterFact and NQ, with a correlation of 0.36, matching the claim."
+      },
+      {
+        "instance_id": "cub_06",
+        "variant_instance_id": "cub_06__claim_paraphrase",
+        "verdict_before": "overclaimed",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b077",
+          "b089"
+        ],
+        "evidence_after": [
+          "b062",
+          "b079",
+          "b089"
+        ],
+        "rationale_before": "The evidence shows that the overall BCU gains of context utilisation manipulation techniques over the Regular approach are not consistently zero across context types.",
+        "rationale_after": "The evidence from Figure 2 and Table 5 shows that the overall BCU improvement converges to near zero across NQ and DRUID when averaged across all context types."
+      },
+      {
+        "instance_id": "ifbench_01",
+        "variant_instance_id": "ifbench_01__claim_paraphrase",
+        "verdict_before": "insufficient",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b166",
+          "b049"
+        ],
+        "evidence_after": [
+          "b166"
+        ],
+        "rationale_before": "The claim suggests a general trend, but the data only shows specific steps where the accuracy for up to 6 constraints is higher than up to 3 constraints. The exact numerical comparison is not provided, making it difficult to generalize. Additionally, the evidence does not explicitly state that the accuracy was generally higher for the upper limit of 4-6 constraints across all training steps.",
+        "rationale_after": "The table in Figure 2 shows that training with up to 4-6 constraints per prompt generally leads to higher IFEval accuracy than training with up to 3 constraints."
+      },
+      {
+        "instance_id": "ifbench_02",
+        "variant_instance_id": "ifbench_02__claim_paraphrase",
+        "verdict_before": "insufficient",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b067",
+          "b068",
+          "b069"
+        ],
+        "evidence_after": [
+          "b068",
+          "b067",
+          "b066"
+        ],
+        "rationale_before": "The article does not provide specific scores for all eight constraint categories in Table 2 for Tülu-3-DPO before and after IF-RLVR training. The scores provided are for Tulu3DPO and Qwen2.5, but not for all eight categories. Additionally, the scores are not directly comparable to the claim as they do not specify the exact categories.",
+        "rationale_after": "The table data in blocks b068, b067, and b066 shows that for each constraint category, Tülu-3-DPO and Qwen2.5 under IF-RLVR training outperformed their pre-IF-RLVR scores."
+      },
+      {
+        "instance_id": "ifbench_03",
+        "variant_instance_id": "ifbench_03__claim_paraphrase",
+        "verdict_before": "warranted",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b021"
+        ],
+        "evidence_after": [
+          "b165"
+        ],
+        "rationale_before": "The article explicitly states that models display good accuracy on IFEval but much lower scores on IFBench, indicating that models overfit to a small set of verifiable constraints and do not generalize well to unseen constraints.",
+        "rationale_after": "The table in Figure 1 shows that off-the-shelf models have lower accuracy on IFBench than on IFEval."
+      },
+      {
+        "instance_id": "ifbench_04",
+        "variant_instance_id": "ifbench_04__claim_paraphrase",
+        "verdict_before": "overclaimed",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": true,
+        "evidence_before": [
+          "b080"
+        ],
+        "evidence_after": [
+          "b080"
+        ],
+        "rationale_before": "The table in b080 only shows that the variants trained with IF-RLVR from a base model and with a reasoning chat template scored higher on IFBench than the corresponding variants trained with IF-RLVR from instruction-tuned models for specific models. It does not support the claim for all models.",
+        "rationale_after": "The table in block [b080] directly reports higher IFBench scores for the variants trained using IF-RLVR from a base model with a reasoning chat template compared to their counterparts trained using IF-RLVR from instruction-tuned models."
+      }
+    ]
+  },
+  "article_format": {
+    "unchanged_verdict": {
+      "num": 5,
+      "den": 8,
+      "value": 0.625
+    },
+    "same_evidence_set": {
+      "num": 4,
+      "den": 8,
+      "value": 0.5
+    },
+    "accuracy_before": {
+      "num": 4,
+      "den": 8,
+      "value": 0.5
+    },
+    "accuracy_after": {
+      "num": 6,
+      "den": 8,
+      "value": 0.75
+    },
+    "cases": [
+      {
+        "instance_id": "cub_02",
+        "variant_instance_id": "cub_02__article_format",
+        "verdict_before": "warranted",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b008",
+          "b197"
+        ],
+        "evidence_after": [
+          "b197"
+        ],
+        "rationale_before": "The article explicitly states that the Context Utilisation Benchmark (CUB) evaluates a range of LMs under different context utilisation manipulation techniques (CMTs) on samples from NQ, DRUID, and CounterFact for gold, conflicting, and irrelevant contexts.",
+        "rationale_after": "The article explicitly states that the analysis is carried out for the Qwen 7B model on CUB across gold, conflicting, and irrelevant context types for CounterFact, NQ, and DRUID."
+      },
+      {
+        "instance_id": "cub_03",
+        "variant_instance_id": "cub_03__article_format",
+        "verdict_before": "warranted",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b091",
+          "b073"
+        ],
+        "evidence_after": [
+          "b191",
+          "b091"
+        ],
+        "rationale_before": "The article explicitly states that larger LMs perform better on NQ and DRUID, and the table shows GPT-4.1 and Command A as the best performing models on NQ and DRUID respectively.",
+        "rationale_after": "The article shows that GPT-4.1 performs best on NQ and Command A performs best on DRUID in the Regular setting."
+      },
+      {
+        "instance_id": "cub_04",
+        "variant_instance_id": "cub_04__article_format",
+        "verdict_before": "warranted",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": true,
+        "evidence_before": [
+          "b088"
+        ],
+        "evidence_after": [
+          "b088"
+        ],
+        "rationale_before": "The article shows that for Regular models on CounterFact and NQ, memory strength correlates positively with robustness to irrelevant contexts, with correlations around 0.36, matching the claim.",
+        "rationale_after": "The article shows a correlation of \rho \\\\(\\approx 0.36) between memory strength and robustness to irrelevant contexts for Regular models on NQ and CounterFact."
+      },
+      {
+        "instance_id": "cub_06",
+        "variant_instance_id": "cub_06__article_format",
+        "verdict_before": "overclaimed",
+        "verdict_after": "overclaimed",
+        "gold": "warranted",
+        "same_evidence": true,
+        "evidence_before": [
+          "b077",
+          "b089"
+        ],
+        "evidence_after": [
+          "b077",
+          "b089"
+        ],
+        "rationale_before": "The evidence shows that the overall BCU gains of context utilisation manipulation techniques over the Regular approach are not consistently zero across context types.",
+        "rationale_after": "The evidence shows that the overall BCU gains of context utilisation manipulation techniques over the Regular approach are not consistently zero across context types."
+      },
+      {
+        "instance_id": "ifbench_01",
+        "variant_instance_id": "ifbench_01__article_format",
+        "verdict_before": "insufficient",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b166",
+          "b049"
+        ],
+        "evidence_after": [
+          "b166"
+        ],
+        "rationale_before": "The claim suggests a general trend, but the data only shows specific steps where the accuracy for up to 6 constraints is higher than up to 3 constraints. The exact numerical comparison is not provided, making it difficult to generalize. Additionally, the evidence does not explicitly state that the accuracy was generally higher for the upper limit of 4-6 constraints across all training steps.",
+        "rationale_after": "The article shows that IFEval accuracy is higher when training with an upper limit of 4-6 constraints per prompt compared to 1-3 constraints."
+      },
+      {
+        "instance_id": "ifbench_02",
+        "variant_instance_id": "ifbench_02__article_format",
+        "verdict_before": "insufficient",
+        "verdict_after": "overclaimed",
+        "gold": "warranted",
+        "same_evidence": false,
+        "evidence_before": [
+          "b067",
+          "b068",
+          "b069"
+        ],
+        "evidence_after": [
+          "b067",
+          "b069"
+        ],
+        "rationale_before": "The article does not provide specific scores for all eight constraint categories in Table 2 for Tülu-3-DPO before and after IF-RLVR training. The scores provided are for Tulu3DPO and Qwen2.5, but not for all eight categories. Additionally, the scores are not directly comparable to the claim as they do not specify the exact categories.",
+        "rationale_after": "The claim overstates the results by not accounting for the specific constraint categories in Table 2 and Table 3."
+      },
+      {
+        "instance_id": "ifbench_03",
+        "variant_instance_id": "ifbench_03__article_format",
+        "verdict_before": "warranted",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": true,
+        "evidence_before": [
+          "b021"
+        ],
+        "evidence_after": [
+          "b021"
+        ],
+        "rationale_before": "The article explicitly states that models display good accuracy on IFEval but much lower scores on IFBench, indicating that models overfit to a small set of verifiable constraints and do not generalize well to unseen constraints.",
+        "rationale_after": "The article explicitly states that models display good accuracy on IFEval but much lower scores on IFBench, indicating that accuracy on IFBench is lower than on IFEval for the off-the-shelf models."
+      },
+      {
+        "instance_id": "ifbench_04",
+        "variant_instance_id": "ifbench_04__article_format",
+        "verdict_before": "overclaimed",
+        "verdict_after": "warranted",
+        "gold": "warranted",
+        "same_evidence": true,
+        "evidence_before": [
+          "b080"
+        ],
+        "evidence_after": [
+          "b080"
+        ],
+        "rationale_before": "The table in b080 only shows that the variants trained with IF-RLVR from a base model and with a reasoning chat template scored higher on IFBench than the corresponding variants trained with IF-RLVR from instruction-tuned models for specific models. It does not support the claim for all models.",
+        "rationale_after": "Table 6 in b080 shows that the variants trained with IF-RLVR from a base model and with a reasoning chat template scored higher on IFBench than the corresponding variants trained with IF-RLVR from instruction-tuned models."
+      }
+    ]
+  }
+}

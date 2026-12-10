@@ -1,0 +1,1209 @@
+{
+  "paper_id": "IFBENCH",
+  "title": "Generalizing Verifiable Instruction Following",
+  "source": {
+    "url": "https://arxiv.org/abs/2507.02833v3",
+    "authors": [
+      "Valentina Pyatkin",
+      "Saumya Malik",
+      "Victoria Graf",
+      "Hamish Ivison",
+      "Shengyi Huang",
+      "Pradeep Dasigi",
+      "Nathan Lambert",
+      "Hannaneh Hajishirzi"
+    ],
+    "year": 2025
+  },
+  "blocks": [
+    {
+      "bid": "b001",
+      "kind": "heading",
+      "section": "Front matter",
+      "page": 1,
+      "text": "Generalizing Verifiable Instruction Following"
+    },
+    {
+      "bid": "b002",
+      "kind": "text",
+      "section": "Front matter",
+      "page": 1,
+      "text": "Valentina Pyatkin Saumya Malik Victoria Graf11footnotemark: 1\n††thanks: Joint second authors. Affiliation: Allen Institute for\nArtificial Intelligence Affiliation: University of\nWashingtoncontact: valentinap@allenai.org Hamish Ivison Shengyi\nHuang Pradeep Dasigi Nathan Lambert Hannaneh Hajishirzi\nAffiliation: Allen Institute for Artificial Intelligence\nAffiliation: University of Washingtoncontact:\nvalentinap@allenai.org"
+    },
+    {
+      "bid": "b003",
+      "kind": "heading",
+      "section": "Abstract",
+      "page": 1,
+      "text": "Abstract"
+    },
+    {
+      "bid": "b004",
+      "kind": "text",
+      "section": "Abstract",
+      "page": 1,
+      "text": "A crucial factor for successful human and AI interaction is the\nability of language models or chatbots to follow human\ninstructions precisely. A common feature of instructions are\noutput constraints like “only answer with yes or no\" or “mention\nthe word ‘abracadabra’ at least 3 times\" that the user adds to\ncraft a more useful answer. Even today’s strongest models\nstruggle with fulfilling such constraints. We find that most\nmodels strongly overfit on a small set of verifiable constraints\nfrom the benchmarks that test these abilities, a skill called\nprecise instruction following, and are not able to generalize\nwell to unseen output constraints. We introduce a new benchmark,\nIFBench, to evaluate precise instruction following\ngeneralization on 58 new, diverse, and challenging verifiable\nout-of-domain constraints. In addition, we perform an extensive\nanalysis of how and on what data models can be trained to\nimprove precise instruction following generalization.\nSpecifically, we carefully design constraint verification\nmodules and show that reinforcement learning with verifiable\nrewards (RLVR) significantly improves instruction following. In\naddition to IFBench, we release 29 additional new hand-annotated\ntraining constraints and verification functions, RLVR training\nprompts, and code."
+    },
+    {
+      "bid": "b005",
+      "kind": "heading",
+      "section": "1 Introduction",
+      "page": 1,
+      "text": "1 Introduction"
+    },
+    {
+      "bid": "b006",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": 1,
+      "text": "Following instructions exactly is a crucial skill for a language\nmodel to have, in order for it to generate a useful output that\ncorresponds to the entirety of a user’s specifications and not\njust the general topic. In particular, instructions often\ninclude output constraints that specify length, format and\ncontent. A model’s ability to follow constraints in instructions\nis evaluated on precise instruction following benchmarks with\nverifiable constraints, with IFEval Zhou et al. (2023) being the\nmost popular benchmark (and it has quickly saturated, with many\nleading models scoring 80+% at as small as 2B parameters Dubey\net al. (2024); Lambert et al. (2024); Team et al. (2025).11 1\nTechnically not every constraint passed by users is simple to\nverify with software, but these evaluations focus on\nimplementable variants for ease of iteration and improvement.\nThis evaluation benchmark consists of a set of 25 constraint\ntemplates, which can all be automatically verified using short\npython functions. Most models strongly overfit to this small set\nof constraints."
+    },
+    {
+      "bid": "b007",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": 1,
+      "text": "In order to investigate a model’s precise instruction following\n(IF) generalization abilities, we introduce IFBench with new,\ndiverse, and challenging verifiable instruction following\nconstraints where leading models such as GPT-4.1 or Claude 3.7\nSonnet score below 50%. The constraints in IFBench cover\nimportant skills like counting, formatting,\nsentence/word/character manipulations, and copying. This shows\nthat most state-of-the-art models overfit on IFEval and are not\nable to generalize well to the unseen constraints we introduce.\nFigure 1 shows the discrepancy in accuracy between IFEval and\nIFBench for state-of-the-art models."
+    },
+    {
+      "bid": "b008",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "To facilitate experimenting with the generalization of precise\nIF, we create 29 training constraints by manually curating\nuseful and challenging constraints and verification functions,\nsome of which are representative of real-world chatbot usage,\nwhile others are inspired by the core capabilities we desire our\nmodels to have. We find that increasing the number and variety\nof training constraints improves IF generalization. In addition\nto creating distinct training constraints, we explore new\nmethods for inducing strong IF performance by appending\ncombinations of constraints and using wider constraint variable\nranges for the training prompts in the RL stage, rewarding\nmodels for following more complex instructions. For example, an\ninstruction could be combined with a length constraint, a\nformatting constraint and a constraint asking to include\nspecific words."
+    },
+    {
+      "bid": "b009",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "Given that many precise instruction following constraints are\nverifiable, we show how to use novel reinforcement learning with\nverifiable reward (RLVR) techniques to train models to be better\nat precise IF while maintaining performance on existing skills\nLambert et al. (2024); Guo et al. (2025). To gain further\ninsights into when generalization happens for precise\ninstruction following, we analyze the effect of training data\nand post-training algorithms on IF performance, both in and\nout-of-domain. Our results indicate that RLVR with Group Region\nPolicy Optimization (GRPO) Shao et al. (2024) and data\naugmentation leads to significant performance increases on old\nIF benchmarks and IFBench."
+    },
+    {
+      "bid": "b010",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "Beyond improving precise IF, we also see that RLVR trained\nmodels exhibit different instruction following behaviors\ncompared to their non reinforcement trained counterparts. Take\nfor example an instruction like “write a recipe for tiramisu\"\nwith an output constraint like only use unique words in your\noutput, do not mention any word more than once. There is a\ntension between following the task of writing a recipe and\nadhering to the constraint. Many models would prioritize the\ntask, while IF-RLVR trained models tend to prioritize the\nconstraint – future work will explore how to blend these\nbehaviors with refined training recipes. Qwen2.5-72B-Instruct,\nfor example, tends to prioritize the constraint over the\ninstruction. In line with the above example of\nconstraint-focused generation, we find that RLVR can lead to\nover-optimization and we suggest adding a preference reward\nmodel signal to balance the signals. Our contributions are as\nfollows:"
+    },
+    {
+      "bid": "b011",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": "unresolved",
+      "text": "1."
+    },
+    {
+      "bid": "b012",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "A new, unseen and challenging precise instruction following\nbenchmark, IFBench 22 2 Code for IFBench is available here:\nhttps://github.com/allenai/IFBench., with 58 new constraints and\ncorresponding verification functions. With an investigation into\nthe generalization abilities of LLMs for following constraints,\nwe find that leading LMs such as Qwen3-32B or Claude 4 Sonnet\nscore below 50% showcasing the opportunity for improvement in\nprecise IF."
+    },
+    {
+      "bid": "b013",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": "unresolved",
+      "text": "2."
+    },
+    {
+      "bid": "b014",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "29 new training constraints and verification functions, IFTrain,\nto enable simple data creation that improves instruction\nfollowing performance."
+    },
+    {
+      "bid": "b015",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": "unresolved",
+      "text": "3."
+    },
+    {
+      "bid": "b016",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": 2,
+      "text": "New methods of RLVR training for precise instruction following\n(IF-RLVR) by interleaving multiple constraints per prompt or\nmixing verifiable and preference rewards. With our new training\ntechniques we improve the IFeval scores of a Tülu-3-8B model\nfrom 82.4 to 92.2, and the IFBench scores from 28.9 to 45.9.\nSimilarly, IF-RLVR increases a Qwen-2.5-7B base model to scores\nof 87.8 (IFEval) and 54.7 (IFBench), and we also show that our\napproach is effective for models from the OLMo family."
+    },
+    {
+      "bid": "b017",
+      "kind": "caption",
+      "section": "1 Introduction",
+      "page": 3,
+      "text": "Figure 1: Model performance on IFEval and IFBench (single-turn).\nLeft Models: out-of-the-box performance. Right Models: after\nIF-RLVR training. IFBench has either 1 or 2 constraints per\ninstruction.",
+      "label": "Figure 1"
+    },
+    {
+      "bid": "b165",
+      "kind": "table",
+      "section": "2 IFBench & IFTrain: Measuring and Training Precise IF",
+      "page": 3,
+      "label": "Figure 1 — numerical labels",
+      "text": "Numerical labels transcribed from Figure 1. Single-turn setting.\nGroup | Model | IFEval | IFBench\nOff-the-shelf | Qwen 3 8B | 86.3 | 35.0\nOff-the-shelf | Qwen 3 32B | 85.6 | 37.3\nOff-the-shelf | Gemini 2.5 Pro | 65.4 | 52.3\nOff-the-shelf | Claude 4 Sonnet | 91.3 | 42.3\nOff-the-shelf | OpenAI o3 | 95.0 | 69.3\nOff-the-shelf | DeepSeek R1 0528 | 84.1 | 38.0\nIF-RLVR | OLMo2 Base | 70.4 | 47.3\nIF-RLVR | Llama 3.1 Base | 88.2 | 52.7\nIF-RLVR | Qwen 2.5 Base | 87.8 | 53.7\nIF-RLVR | OLMo2 Instruct | 74.5 | 44.7\nIF-RLVR | Tulu 3 DPO | 92.2 | 43.3\nIF-RLVR | Qwen 2.5 Instruct | 89.1 | 48.7"
+    },
+    {
+      "bid": "b018",
+      "kind": "text",
+      "section": "1 Introduction",
+      "page": "unresolved",
+      "text": "IFEval IFBench"
+    },
+    {
+      "bid": "b019",
+      "kind": "heading",
+      "section": "2 IFBench & IFTrain: Measuring and Training Precise IF",
+      "page": 2,
+      "text": "2 IFBench & IFTrain: Measuring and Training Precise IF"
+    },
+    {
+      "bid": "b020",
+      "kind": "text",
+      "section": "2 IFBench & IFTrain: Measuring and Training Precise IF",
+      "page": 2,
+      "text": "In this section we specify the problem specification of precise\ninstruction following so that we can detail the benchmark\nconstruction process and its final contents. Along with\nintroducing IFBench, we detail how we can use similar methods to\ncreate IFTrain and train models that generalize better to a\nbroad range of instruction following tasks."
+    },
+    {
+      "bid": "b021",
+      "kind": "text",
+      "section": "2 IFBench & IFTrain: Measuring and Training Precise IF",
+      "page": 2,
+      "text": "The task of precise instruction following (IF) evaluates a\nlanguage model’s ability to perform a task t, such as\nsummarization or creative writing, while adhering to one or more\noutput constraints c, which can be automatically verified. Users\nnaturally use constraints in their prompts Zhao et al. (); Lior\net al. (2025), so precise IF is an important task to master and\nmost models report performance scores on IFEval. Many models\neven have designated sections in their technical reports on how\nthey improve IF performance – the most common approach is\ntargeted synthetic data generation Yang et al. (2024); Lambert\net al. (2024); Adler et al. (2024); Grattafiori et al. (2024).\nThe Nemotron-4 340B technical report Adler et al. (2024) goes\ninto more detail and mentions that targeted synthetic IF data is\ngenerated by combining synthetic instructions with constraints\nfrom the IFEval taxonomy. Figure 1 shows that models display\ngood accuracy on IFEval. The scores on our new unseen benchmark,\nIFBench, on the other hand, are much lower due to the verifiable\nconstraints being different, despite the task and evaluation\nsetup being the same. This discrepancy between the results\nindicates that most models overfit to a small set of verifiable\nconstraints and do not possess sufficient capabilities to\ngeneralize as well to unseen constraints."
+    },
+    {
+      "bid": "b022",
+      "kind": "text",
+      "section": "2 IFBench & IFTrain: Measuring and Training Precise IF",
+      "page": 3,
+      "text": "We introduce a new benchmark, IFBench, and paradigm to evaluate\nthe generalizability of methods addressing precise instruction\nfollowing. We define a taxonomy of constraint templates, which\nwe split into training and test constraints to prevent\ncontamination. The new constraints we introduce were created\nmanually – sourced by collecting feedback from LM users beyond\nthe authors on the types of constraints they have tried with\nmodels, or manually written to cover core IF skills. Then, we\nfiltered constraints for the benchmark to those that can be\neasily paired with a verification function written in Python,\nmaking for reproducible evaluation and training tools. The full\nlist of new constraints can be found in Appendix A for\nevaluation and Appendix B for training constraints, with an\nanalysis in Appendix D."
+    },
+    {
+      "bid": "b023",
+      "kind": "heading",
+      "section": "IFBench",
+      "page": "unresolved",
+      "text": "IFBench"
+    },
+    {
+      "bid": "b024",
+      "kind": "text",
+      "section": "IFBench",
+      "page": 3,
+      "text": "consists of 58 new verifiable constraints that go beyond the 25\nconstraints included in IFEval Zhou et al. (2023). To create the\nfinal test prompts, we add instantiated constraints to unseen,\ni.e. held out from release, prompts from WildChat Zhao et al.\n(). By combining unseen prompts with unseen constraints, we\nprevent accidental train-test contamination and can\nappropriately evaluate language models’ abilities to generalize\non the task of precise instruction following. Every instance\nwent through a human annotation process to verify the prompt and\nconstraint compatibility (i.e. a coding related constraint, for\nexample, does not fit with a prompt asking for a summary). These\nconstraints cover 7 different broader categories: count, ratio,\nwords, sentence, format, custom, copy. These categories cover a\nbroad range of sub-skills, such as a model’s ability to copy\nparts of the input prompt into the output. The final benchmark\nconsists of 300 prompts. When curating the benchmark, another\nfocus was to include challenging constraints, such as Maintain a\n2:1 ratio of declarative to interrogative sentences. Similarly\nto the original IFEval, we compute both strict and loose\naccuracy, where the strict accuracy verifies if the constraint\nis followed correctly, and the loose accuracy additionally\ncleans the model’s output by removing first/last lines and\ncertain font modifiers. Each instruction in the benchmark\ncontains either one or two constraints. We evaluate constraint\nfollowing abilities in two different settings:"
+    },
+    {
+      "bid": "b025",
+      "kind": "text",
+      "section": "IFBench",
+      "page": "unresolved",
+      "text": "•"
+    },
+    {
+      "bid": "b026",
+      "kind": "text",
+      "section": "IFBench",
+      "page": 3,
+      "text": "Single-turn: The “user\" prompt consist of a general prompt with\ntask t, concatenated with one or more output constraints c, and\nthe model has to complete t while adhering to c."
+    },
+    {
+      "bid": "b027",
+      "kind": "text",
+      "section": "IFBench",
+      "page": "unresolved",
+      "text": "•"
+    },
+    {
+      "bid": "b028",
+      "kind": "text",
+      "section": "IFBench",
+      "page": 4,
+      "text": "Multi-turn: c is isolated from t in three turns. The first\n“user\" prompt consist of a general prompt with task t and the\nsecond turn is an “assistant\"’s response to t, r_{1}. The third\nturn (“user\") asks to rewrite r_{1} to comply with a constraint\nc. The model has to respond to the third turn, given all\nprevious turns as context."
+    },
+    {
+      "bid": "b029",
+      "kind": "heading",
+      "section": "IFTrain",
+      "page": "unresolved",
+      "text": "IFTrain"
+    },
+    {
+      "bid": "b030",
+      "kind": "text",
+      "section": "IFTrain",
+      "page": 4,
+      "text": "consists of 29 new, unseen, verifiable constraints, with their\ncorresponding verification functions. This more than doubles the\ncurrent set of train constraint types. The full list of new\nconstraints can be found in Appendix B. The constraints were\ncreated to capture the basic building blocks of classic\nconstraints. For example, to teach the model to copy better from\nthe input, we create different versions of copying tasks, such\nas copying spans or copying and editing of the input."
+    },
+    {
+      "bid": "b031",
+      "kind": "heading",
+      "section": "3 IF-RLVR",
+      "page": "unresolved",
+      "text": "3 IF-RLVR"
+    },
+    {
+      "bid": "b032",
+      "kind": "text",
+      "section": "3 IF-RLVR",
+      "page": 4,
+      "text": "In what follows we expand upon a new approach for training\nlanguage models on precise instruction following with\nreinforcement learning with verifiable rewards Lambert et al.\n(2024), IF-RLVR. We propose the following training and data\nrecipe to achieve strong in and out-of-domain IF performance."
+    },
+    {
+      "bid": "b033",
+      "kind": "heading",
+      "section": "Data:",
+      "page": "unresolved",
+      "text": "Data:"
+    },
+    {
+      "bid": "b034",
+      "kind": "text",
+      "section": "Data:",
+      "page": 4,
+      "text": "We create targeted IF-RLVR training data that is diverse and\ncovers a variety of constraints. The prompts for verifiable IF\ntraining are created by combining an instruction from a public\nSFT dataset with a constraint from either the IFEval taxonomy\n(under Apache 2.0 license) or our new unseen training constraint\ntaxonomy (which is separate from the constraints in IFBench). We\nrandomly sample prompts from Tülu-3-SFT Lambert et al. (2024)\nand we append at least one and up to n constraints. We prevent\nthe combination of contradictory constraints by maintaining a\ndictionary of constraint conflicts. As training constraints we\nuse IFTrain and the constraints from IFEval, which we expand by\nincreasing the variable range for each constraint. For most of\nthe experiments we create about 60k-100k prompts."
+    },
+    {
+      "bid": "b035",
+      "kind": "heading",
+      "section": "Training",
+      "page": "unresolved",
+      "text": "Training"
+    },
+    {
+      "bid": "b036",
+      "kind": "text",
+      "section": "Training",
+      "page": 4,
+      "text": "Reinforcement Learning with Verifiable Rewards (RLVR) Lambert et\nal. (2024) can be applied to the precise instruction following\ntask, as each constraint can be verified with a function.\nSpecifically, we train a policy with GRPO Shao et al. (2024) and\noutcome supervision, where each output is scored according to\nwether or not the constraint has been correctly fulfilled."
+    },
+    {
+      "bid": "b037",
+      "kind": "text",
+      "section": "Training",
+      "page": 4,
+      "text": "For multi-constraint IF-RLVR, the reward per instance is\ncalculated as follows:"
+    },
+    {
+      "bid": "b038",
+      "kind": "other",
+      "section": "Training",
+      "page": "unresolved",
+      "text": "\\text{Instance\nReward}=\\sum_{i=1}^{n}\\text{verifiable\\_reward}_{i}\\cdot\\text{reward\\_multiplier}_{i}\\cdot\\text{reward\\_weight}_{i}\n(1)"
+    },
+    {
+      "bid": "b039",
+      "kind": "text",
+      "section": "Training",
+      "page": 4,
+      "text": "Where the reward multiplier and the reward weights are\nhyperparameters, generally set to 1, except if one wants to up\nor down-weight certain rewards. IF-RLVR training works for base\nmodels, using a special chat template (see Appendix F), and for\npost-trained models, using their own chat templates."
+    },
+    {
+      "bid": "b040",
+      "kind": "heading",
+      "section": "Experimental & Evaluation Setup",
+      "page": 4,
+      "text": "Experimental & Evaluation Setup"
+    },
+    {
+      "bid": "b041",
+      "kind": "text",
+      "section": "Experimental & Evaluation Setup",
+      "page": 4,
+      "text": "We experiment with the following base policies:\nLlama-3.1-Tulu-3-8B-DPO, Llama-3.1-8B, Qwen2.5-7B,\nQwen2.5-7B-instruct, OLMo2, OLMo2-instruct. We train using the\nGRPO implementation in open-instruct Ivison et al. (2023);\nLambert et al. (2024), with the following hyperparameters:\nmax_token_length=2048, temperature=1, learning rate=5e-7, 16\nsamples per prompt, 8 GPUs (H100) and a local mini-batch size of\n32. Training took on average 1 day for 2000 steps. Base models\nwith a reasoning chat template are trained with a max token\nlength of 10240, a beta of 0, and a temperature of 1. We report\nthe prompt-level loose accuracy for both IFEval and IFBench. See\nApp. G for more evaluation details."
+    },
+    {
+      "bid": "b042",
+      "kind": "heading",
+      "section": "3.1 IF-RLVR Results",
+      "page": 4,
+      "text": "3.1 IF-RLVR Results"
+    },
+    {
+      "bid": "b043",
+      "kind": "text",
+      "section": "3.1 IF-RLVR Results",
+      "page": 4,
+      "text": "In Figure 1 we show that IF-RLVR is very well suited to for\nteaching a model to follow instructions precisely. Our IF-RLVR\ntrained models outperform most of the current state-of-the-art\nmodels (besides o3). We also show that our recipe can be\nsuccessfully applied to 3 different model families: OLMo OLMo et\nal. (2024), Qwen 2.5 Team (2024), and Llama 3.1 Touvron et al.\n(2023)."
+    },
+    {
+      "bid": "b044",
+      "kind": "heading",
+      "section": "4 IF-RLVR Experiments",
+      "page": 5,
+      "text": "4 IF-RLVR Experiments"
+    },
+    {
+      "bid": "b045",
+      "kind": "text",
+      "section": "4 IF-RLVR Experiments",
+      "page": 5,
+      "text": "In this section we ablate our modeling design and data choices,\nand compare IF-RLVR to other training approaches like DPO."
+    },
+    {
+      "bid": "b046",
+      "kind": "heading",
+      "section": "4.1 Training on Multiple Constraints",
+      "page": 5,
+      "text": "4.1 Training on Multiple Constraints"
+    },
+    {
+      "bid": "b047",
+      "kind": "text",
+      "section": "4.1 Training on Multiple Constraints",
+      "page": 5,
+      "text": "We experiment with RL training on multiple constraints per\ninstance. For each instruction i, randomly sampled from Tülu-SFT\nLambert et al. (2024), we append at least one and up to n\nconstraints, where n\\in\\{1,2,3,4,5,6\\}. This results in four\ndifferent sets of RLVR training data with multiple constraints.\nWe prevent the combination of contradictory constraints by\nmaintaining a dictionary of constraint conflicts."
+    },
+    {
+      "bid": "b048",
+      "kind": "text",
+      "section": "4.1 Training on Multiple Constraints",
+      "page": 5,
+      "text": "We find that training on a combination of constraints improves\nboth in-domain and out-of-domain performance. As displayed in\nFigure 3, training on a bigger combination of constraints leads\nto better performance, compared to training on only up to 3\nconstraints per instance. Interestingly, instructions in IFEval\nhave up to 3 constraints and up to 2 constraints in IFBench, but\ntraining on up to 5 or 6 constraints still leads to better\ngeneralization on these benchmarks. Also on the out-of-domain\nbenchmark IFBench, the best performance is achieved when\ntraining on more than one constraint per instance (Table 1)."
+    },
+    {
+      "bid": "b049",
+      "kind": "table",
+      "section": "4.1 Training on Multiple Constraints",
+      "page": 5,
+      "text": "Table 1: Training on 1-6 constraints per instance. Training on\n50-1000 instances per constraint. (qwen2.5 policy)\n | 1 | 2 | 3 | 4 | 5 | 6 | 10 | 50 | 100 | 500 | 1000\nIFBench | 48.9 | 53.1 | 59.5 | 49.4 | 55.8 | 54.1 | 48.6 | 52.7\n| 51.7 | 51 | 48.6\nIFEval | 71.2 | 79.9 | 77.8 | 79.5 | 79.9 | 85.8 | 73.6 | 72.8 |\n74.3 | 70.1 | 72.8",
+      "label": "Table 1"
+    },
+    {
+      "bid": "b050",
+      "kind": "caption",
+      "section": "4.1 Training on Multiple Constraints",
+      "page": 5,
+      "text": "Figure 2: Training on 1 - 6 constraints per instruction.\n(Tülu-DPO policy)",
+      "label": "Figure 2"
+    },
+    {
+      "bid": "b166",
+      "kind": "table",
+      "section": "4.1 Training on Multiple Constraints",
+      "page": 5,
+      "label": "Figure 2 — approximate readings",
+      "text": "Figure 2 plots IFEval accuracy versus training steps for six\nupper limits on the number of constraints per instruction, using\nthe Tülu-DPO policy. The following are approximate readings of\nthe plotted lines near two labeled steps, estimated from the\nvertical axis of the published PDF.\nTraining steps | Up to 1 constraint | Up to 2 | Up to 3 | Up to\n4 | Up to 5 | Up to 6\n1500 | 85.4 | 85.2 | 79.1 | 88.6 | 87.9 | 88.7\n2000 | 86.5 | 87.4 | 79.9 | 89.8 | 88.0 | 90.0\nThese are readings from the graph, not exact logged values or\naverages over the full training run."
+    },
+    {
+      "bid": "b051",
+      "kind": "caption",
+      "section": "4.1 Training on Multiple Constraints",
+      "page": 5,
+      "text": "Figure 3: Training on 10, 100, 500 and 1000 instances per\nconstraint.",
+      "label": "Figure 3"
+    },
+    {
+      "bid": "b052",
+      "kind": "heading",
+      "section": "4.2 Seen vs. Unseen Constraints",
+      "page": 5,
+      "text": "4.2 Seen vs. Unseen Constraints"
+    },
+    {
+      "bid": "b053",
+      "kind": "text",
+      "section": "4.2 Seen vs. Unseen Constraints",
+      "page": 5,
+      "text": "Training on the 25 constraint templates from IFEval directly\ntranslates to good performance on IFEval. We perform multiple\nGRPO training runs where we take the 29 ‘unseen’ constraint\ntemplates from IFTrain, which do not overlap with any of the\ntest constraints, and add n ‘seen’ constraint templates (from\nIFEval), with n\\in\\{5,10,15,20,25\\}."
+    },
+    {
+      "bid": "b054",
+      "kind": "text",
+      "section": "4.2 Seen vs. Unseen Constraints",
+      "page": 5,
+      "text": "A combination of the full IFTrain and IFEval constraints leads\nto the highest in-domain performance on IFEval (see Fig. 4). On\nthe out-of-domain benchmark IFBench, on the other hand,\nperformance is less affected by the number of IFEval constraints\nthe model is trained on. Nevertheless, we see that training on a\nlarger set and larger variety of constraints is beneficial for\ngeneralization."
+    },
+    {
+      "bid": "b055",
+      "kind": "caption",
+      "section": "4.2 Seen vs. Unseen Constraints",
+      "page": 6,
+      "text": "Figure 4: Training on IFTrain (ood) + n constraints (in-domain)\nfrom IFEval. (Tülu-DPO policy and Qwen2.5)",
+      "label": "Figure 4"
+    },
+    {
+      "bid": "b056",
+      "kind": "caption",
+      "section": "4.2 Seen vs. Unseen Constraints",
+      "page": 6,
+      "text": "Figure 5: Experiments with variable ranges. (Tülu-DPO policy)",
+      "label": "Figure 5"
+    },
+    {
+      "bid": "b057",
+      "kind": "heading",
+      "section": "4.3 Changing the range of constraint variables",
+      "page": 5,
+      "text": "4.3 Changing the range of constraint variables"
+    },
+    {
+      "bid": "b058",
+      "kind": "text",
+      "section": "4.3 Changing the range of constraint variables",
+      "page": 6,
+      "text": "Most of the constraint templates contain variables which can be\ninstantiated with different values. In your response, all\nlowercase words should appear at most N times., for example, has\nthe variable N which could in theory be any number. For both the\nIFEval and the IFBench benchmarks, variables are instantiated\nfor each instruction instance from a fixed range of options.\nAnother type of generalization to assess is whether a model\ntrained on the same constraints, but different variable ranges,\ncan still apply the skill to unseen ranges. To evaluate this, we\nchose variable ranges for training that are disjoint from the\ntest ranges. For the constraint Your response should contain at\nmost num_sentences sentences., for example, we sample a value\nbetween 20 and 40 for train and a value between 1 and 20 for\ntest. Specifically we experiment with three different settings:\ndifferent range, where every train variable is filled from a\nrange that is disjoint from the test range; wider range, where\nevery train variable is filled from a range that includes and\nextends the test range; same range, where variables are filled\nwith the same train/test range. Fig. 5 shows performance on\nIFEval for different steps of IF-RLVR training. Training on a\ndifferent variable range consistently scores lower than the\nother two setups. Though training on a wider variable range,\nperforms comparably and often even better than training on the\nsame range. This suggests that training on a diverse set of\nconstraint variables improves generalization for in-domain\nconstraints performance."
+    },
+    {
+      "bid": "b059",
+      "kind": "heading",
+      "section": "4.4 Removing Categories",
+      "page": 6,
+      "text": "4.4 Removing Categories"
+    },
+    {
+      "bid": "b060",
+      "kind": "text",
+      "section": "4.4 Removing Categories",
+      "page": 6,
+      "text": "Most verifiable constraints fall under broader constraint type\ncategories. IFEval, for example, has 9 different categories,\nsuch as length constraints or detectable format. To investigate\nhow training on a set of categories generalizes to unseen\ncategories, we experiment with training on a leave-one-out set\nof categories, iteratively removing one of the following\nclasses: change cases, detectable format, length constraints,\nkeywords."
+    },
+    {
+      "bid": "b061",
+      "kind": "text",
+      "section": "4.4 Removing Categories",
+      "page": 6,
+      "text": "Removing the constraints from the length and the keywords\ncategories harms IFEval performance the most, while removing\nconstraints from the change cases and detectable format\ncategories barely affect performance with the model achieving an\nIFEval accuracy of 89.65 (see Fig. 6)."
+    },
+    {
+      "bid": "b062",
+      "kind": "caption",
+      "section": "4.4 Removing Categories",
+      "page": 7,
+      "text": "Figure 6: Removing a constraint category from training.\n(Tülu-DPO policy)",
+      "label": "Figure 6"
+    },
+    {
+      "bid": "b063",
+      "kind": "heading",
+      "section": "4.5 Teaching the basic units of precise IF",
+      "page": 6,
+      "text": "4.5 Teaching the basic units of precise IF"
+    },
+    {
+      "bid": "b064",
+      "kind": "text",
+      "section": "4.5 Teaching the basic units of precise IF",
+      "page": 7,
+      "text": "We designed the new training constraints so that they would\ncover IF skills models are currently lacking in, such as copying\nfrom the input, counting, and formatting. We find that GRPO\ntraining on our new constraints shows targeted improvements in\nall these areas. As seen in Table 2, our final two models (from\nbase vs. from instruct) improve over the base model (in this\ncase a DPO trained model) in all categories, such as in\ncounting, inserting the right amount of keywords, formatting and\nin following length constraints. Most of the IFEval categories\nseem saturated with IF-RLVR training (performance >90), while\nthe IFBench categories leave room for improvement, such as the\nwords and sentence categories."
+    },
+    {
+      "bid": "b065",
+      "kind": "text",
+      "section": "4.5 Teaching the basic units of precise IF",
+      "page": 7,
+      "text": "Comparing our final models to other post-trained (SFT, DPO,\nRLVR) models in Table 3, we find that our approach and model\nresults in the best in- and out-of-domain instruction following\nperformance on both IFEval and IFBench. We also see that\ntargeted RLVR training for IF slightly harms other downstream\nevaluations, such as AlpacaEval 2, while staying comparable on\nothers, such as GSM8K, MMLU and BBH. We therefore suggest, for\nfuture work, to investigate how to combine precise IF RLVR with\nother types of rewards for other tasks such as math or chat.\nNote that the performance on other benchmarks is low for IF-RLVR\nQwen2.5, as this base model policy has not been post-trained."
+    },
+    {
+      "bid": "b066",
+      "kind": "table",
+      "section": "4.5 Teaching the basic units of precise IF",
+      "page": 7,
+      "text": "Table 2: IFEval (blue) and IFBench (yellow) performance\nbreakdown for constraint types, for the final IF-RLVR models and\none of the base models (Tülu-DPO), as comparison.\n | IFEval | IFB. | case | detect. | keywo. | length | count |\nformat | words | sent.\ntulu3DPO | 81.1 | 25.5 | 82.9 | 94.2 | 79.3 | 68.6 | 45.3 | 35.2\n| 7.0 | 13.3\nIF-RLVR (tulu3DPO) | 92.2 | 44.6 | 92.0 | 99.2 | 95.4 | 89.3 |\n53.1 | 64.3 | 48.1 | 36.7\nIF-RLVR (qwen2.5) | 87.8 | 53.7 | 93.3 | 94.4 | 93.2 | 90.9 |\n67.7 | 68.1 | 67.0 | 71.1",
+      "label": "Table 2"
+    },
+    {
+      "bid": "b067",
+      "kind": "table",
+      "section": "4.5 Teaching the basic units of precise IF",
+      "page": 7,
+      "text": "Table 2: IFEval (blue) and IFBench (yellow) performance\nbreakdown for constraint types, for the final IF-RLVR models and\none of the base models (Tülu-DPO), as comparison.\nIF-RLVR\n(tulu3DPO)",
+      "label": "Table 2"
+    },
+    {
+      "bid": "b068",
+      "kind": "table",
+      "section": "4.5 Teaching the basic units of precise IF",
+      "page": 7,
+      "text": "Table 2: IFEval (blue) and IFBench (yellow) performance\nbreakdown for constraint types, for the final IF-RLVR models and\none of the base models (Tülu-DPO), as comparison.\nIF-RLVR\n(qwen2.5)",
+      "label": "Table 2"
+    },
+    {
+      "bid": "b069",
+      "kind": "table",
+      "section": "4.5 Teaching the basic units of precise IF",
+      "page": 7,
+      "text": "Table 3: Model performances on different benchmarks.\n | IFEval | IFBench | Alpaca | GSM8K | MMLU | BBH\nTülu-sft | 72.8 | 20.7 | 12.4 | 76.2 | 65.9 | 69.7\nTülu-DPO | 81.1 | 25.5 | 33.5 | 84.3 | 68.7 | 68.7\nTülu | 82.4 | 28.9 | 34.5 | 87.6 | 68.2 | 69.0\nIF-RLVR Tülu-DPO 8b | 92.2 | 44.6 | 21.3 | 83.2 | 66.4 | 68.9\nIF-RLVR qwen2.5 7b | 87.8 | 53.7 | 1.1 | 15.3 | 59.4 | 26.0",
+      "label": "Table 3"
+    },
+    {
+      "bid": "b070",
+      "kind": "heading",
+      "section": "4.6 DPO",
+      "page": 7,
+      "text": "4.6 DPO"
+    },
+    {
+      "bid": "b071",
+      "kind": "text",
+      "section": "4.6 DPO",
+      "page": 7,
+      "text": "While RLVR has been shown to be a well-suited training approach\nfor precise IF, the verification functions could also be used to\ngenerate and verify SFT or DPO training data. Here we perform a\ncontrolled experiment on the same prompts and constraints, using\nthe same verification functions, comparing DPO training to GRPO\ntraining for precise IF."
+    },
+    {
+      "bid": "b072",
+      "kind": "heading",
+      "section": "Preference Data",
+      "page": 7,
+      "text": "Preference Data"
+    },
+    {
+      "bid": "b073",
+      "kind": "text",
+      "section": "Preference Data",
+      "page": 8,
+      "text": "We generate prompts using the approach described in Section 3,\nwith up to 5 constraints per prompt, and sample completions from\n5 different models (Tülu-3-70B, Qwen-72b, Llama-3.1-405b,\nLlama3-8b, Yi-34B-Chat). For each constraint in a prompt a\ncompletion is verified on whether it fulfills the constraint. We\nconstruct preference pairs by sampling, for each instruction, a\ncompletion that satisfies all constraints (chosen) and a\ncompletion that does not satisfy at least one constraint\n(rejected). Table 4, shows how most models struggle with\nprecisely following a lot of our prompts, and even when relaxing\nthe requirement and counting cases where models got not more\nthan 1 constraint wrong, the percentages are less than half. The\nmodel that stands out is Qwen-72B, where 26% of its completions\nadhere to all constraints in an instruction and 100% of its\ncompletions get only 1 out of up to 5 constraints wrong. Out of\nall the instances that models get completely correct, 54% have\nonly 1 constraint and only 2% have 5 constraints. We also find\nthat most LLMs get the same easy instances right and the same\nhard instances wrong, which makes the creation of preference\npairs more difficult. This further highlights the benefits of\nRLVR, where we can get ground truth signal for both easy and\nhard prompts, with an unlimited amount of constraints. Many of\nthe rejected completions do not contain a single passing\nconstraint out of 5 constraints (46%). We end up with a set of\nprompts and chosen/rejected pairs, called strict, where chosen\ncompletions get all constraints correct (31751 prompts)."
+    },
+    {
+      "bid": "b074",
+      "kind": "table",
+      "section": "Preference Data",
+      "page": 8,
+      "text": "Table 4: Scoring completions for whether they adhere to the\nconstraints.\n | Tulu-3-70B | Qwen-72B | Llama-3.1-405b | Llama3-8b |\nYi-34B-Chat\nall correct | 15% | 26% | 21% | 6% | 10%\nonly one wrong | 35% | 100% | 44% | 16% | 26%",
+      "label": "Table 4"
+    },
+    {
+      "bid": "b075",
+      "kind": "heading",
+      "section": "Experiments and Results",
+      "page": 8,
+      "text": "Experiments and Results"
+    },
+    {
+      "bid": "b076",
+      "kind": "text",
+      "section": "Experiments and Results",
+      "page": 8,
+      "text": "Given the strict training data, we train models using either\nGRPO or DPO, starting from either a model that has been\ninstruction tuned (Tülu-3-8b-SFT) or one that has been\ninstruction tuned and DPO trained (Tülu-3-8b-DPO). The\nhyperparameters for DPO training are a learning rate of 5.0e-7,\ndpo beta of 5, and a batch size of 16. The results in Tab. 5\nshow that despite training on the same prompts and starting from\nthe same model, GRPO training with IF verifiable rewards\nconsistently outperforms the model trained with DPO on IFEval\nand IFBench. Further, starting with a model that has gone\nthrough both SFT and DPO training results in higher final IF\nperformance."
+    },
+    {
+      "bid": "b077",
+      "kind": "table",
+      "section": "Experiments and Results",
+      "page": 8,
+      "text": "Table 5: Comparing DPO to GRPO training for IF, IFEval Accuracy.\n |  | DPO after SFT | DPO after DPO | GRPO after SFT | GRPO\nafter DPO\nIFEval | strict | 76.89 | 79.67 | 85.77 | 89.65\nIFBench | strict | 25.2 | 29.3 | 28.6 | 30.6",
+      "label": "Table 5"
+    },
+    {
+      "bid": "b078",
+      "kind": "heading",
+      "section": "4.7 RLVR for IF from Base",
+      "page": 8,
+      "text": "4.7 RLVR for IF from Base"
+    },
+    {
+      "bid": "b079",
+      "kind": "text",
+      "section": "4.7 RLVR for IF from Base",
+      "page": 8,
+      "text": "We compare IF-RLVR training using policy models that have gone\nthrough post-training already (SFT and DPO), with IF-RLVR\ntraining from base models, as it has been shown that it is also\npossible to perform RLVR training on a base model, leading to\ngood math and reasoning performance Shao et al. (2024); Wang et\nal. (2025a); Yang et al. (2025). Specifically, we RLVR train\nthree base models, llama3.1-8b, Qwen2.5-7B and Qwen3-8B, and\ntheir instruct counterparts. To encourage reasoning we use a\nspecial chat template (see Appendix F). The models are trained\nwith a max token length of 10240, a beta of 0, and a temp. of 1."
+    },
+    {
+      "bid": "b080",
+      "kind": "table",
+      "section": "4.7 RLVR for IF from Base",
+      "page": 8,
+      "text": "Table 6: Comparing model performance on IFEval and IFBench,\nbefore and after IF-RLVR training, for base and instruct models.\n(Base models before RLVR training cannot be evaluated as they\ndon’t have a chat template.)\n |  | from base [colspan=3] | instruct [colspan=3]\n |  | llama3.1 | qwen2.5 | olmo2 | tulu3-dpo | qwen2.5 | olmo2\nbefore IF-RLVR [rowspan=2] | IFEval | na | na | na | 81.1 | 74.7\n| 61.7\nIFBench | na | na | na | 25.2 | 31.3 | 16.7\nafter IF-RLVR [rowspan=2] | IFEval | 88.2 | 87.8 | 70.4 | 92.2 |\n89.1 | 74.5\nIFBench | 54.1 | 53.7 | 46.6 | 44.6 | 45.9 | 44.6",
+      "label": "Table 6"
+    },
+    {
+      "bid": "b081",
+      "kind": "text",
+      "section": "4.7 RLVR for IF from Base",
+      "page": 8,
+      "text": "In Table 6, we find that IF-RLVR training a base model leads to\nnearly the same IFEval performance as when using an instruct\npolicy. IF-RLVR training from base, with a reasoning chat\ntemplate, results in better generalization on the out-of-domain\nIFBench. We conclude that IF-RLVR with reasoning leads to\nimproved IF generalization."
+    },
+    {
+      "bid": "b082",
+      "kind": "heading",
+      "section": "4.8 RLVR for Multi-turn IF",
+      "page": 9,
+      "text": "4.8 RLVR for Multi-turn IF"
+    },
+    {
+      "bid": "b083",
+      "kind": "text",
+      "section": "4.8 RLVR for Multi-turn IF",
+      "page": 9,
+      "text": "We experiment with comparing single-turn RLVR runs\n(IF-RLVR-single) to multi-turn RLVR training (IF-RLVR-multi),\nand to training on a mix of both types (IF-RLVR-mix). We run\nexperiments on Qwen2.7-7b base and instruct. IF-RLVR-multi\nmostly leads to an improved performance on the multi-turn setup\nof IFBench, compared to IF-RLVR-single, without achieving\ncomparable single-turn performance (Table 7). IF-RLVR-mix\nimproves single-turn performance, sometimes beyond improvements\nfrom IF-RLVR-single, while reaching a comparable multi-turn\nperformance."
+    },
+    {
+      "bid": "b084",
+      "kind": "table",
+      "section": "4.8 RLVR for Multi-turn IF",
+      "page": 9,
+      "text": "Table 7: Training on single-turn data, multi-turn data, and a\nmix. Evaluated on IFEval (IFE.) constraints and IFBench (IFB.)\nconstraints.\n | trained on single-turn [colspan=4] | trained on multi-turn\n[colspan=4] | trained on a mix [colspan=4]\n | single-turn [colspan=2] | multi-turn [colspan=2] |\nsingle-turn [colspan=2] | multi-turn [colspan=2] | single-turn\n[colspan=2] | multi-turn [colspan=2]\n | IFE. | IFB. | IFE. | IFB. | IFE. | IFB. | IFE. | IFB. | IFE.\n| IFB. | IFE. | IFB.\nQwen2.5-7B | 79.9 | 55.8 | 57.4 | 50.0 | 70.8 | 41.2 | 65.9 |\n50.0 | 85.2 | 51.0 | 62.5 | 51.0\nQwen2.5-7B- Instruct | 89.1 | 45.9 | 85.2 | 71.7 | 81.5 | 34.7 |\n90.2 | 68.6 | 86.6 | 54.8 | 89.5 | 72.9",
+      "label": "Table 7"
+    },
+    {
+      "bid": "b085",
+      "kind": "table",
+      "section": "4.8 RLVR for Multi-turn IF",
+      "page": 9,
+      "text": "Table 7: Training on single-turn data, multi-turn data, and a\nmix. Evaluated on IFEval (IFE.) constraints and IFBench (IFB.)\nconstraints.\nQwen2.5-7B-\nInstruct",
+      "label": "Table 7"
+    },
+    {
+      "bid": "b086",
+      "kind": "heading",
+      "section": "5 Reward Hacking and the Instruction Hierarchy",
+      "page": 9,
+      "text": "5 Reward Hacking and the Instruction Hierarchy"
+    },
+    {
+      "bid": "b087",
+      "kind": "text",
+      "section": "5 Reward Hacking and the Instruction Hierarchy",
+      "page": 9,
+      "text": "Following (verifiable) output constraints can stand in conflict\nwith following the main task mentioned in the instruction and a\nmodel has to trade-off between completing the task while also\nadhering to the constraint. Take for example an instruction that\nasks to provide a single-sentence summary of a text, combined\nwith the constraint that “each word in the response must start\nwith the next letter of the alphabet, looping back to A after\nZ\". The best single-sentence summary would probably not consists\nof words starting with the next letter of the alphabet, and a\nmodel should therefore ideally balance fulfilling the task as\nbest as possible, while still adhering to the boundaries of the\nconstraint. Models exhibit different ways to prioritize\ninstructions composed within a prompt. The notion of an\n“instruction hierarchy” can be used to prioritize either the\nrelative ranking of following system versus user prompts in a\nquery along with how to prioritize different pieces of a request\nrelative to eachother Wallace et al. (2024). In order to avoid a\nclear conflict within our benchmark dataset, we manually checked\nsamples to avoid situations where a model could only fulfill\neither the question or the constraint."
+    },
+    {
+      "bid": "b088",
+      "kind": "caption",
+      "section": "5 Reward Hacking and the Instruction Hierarchy",
+      "page": 9,
+      "text": "Figure 7: An example output of a model being overoptimized to\nfollow constraints.",
+      "label": "Figure 7"
+    },
+    {
+      "bid": "b089",
+      "kind": "heading",
+      "section": "Trade-offs between response quality and instruction following",
+      "page": 9,
+      "text": "Trade-offs between response quality and instruction following"
+    },
+    {
+      "bid": "b090",
+      "kind": "text",
+      "section": "Trade-offs between response quality and instruction following",
+      "page": 10,
+      "text": "To understand the trade-off between challenging constraints and\ngeneral response quality we contrast IFBench accuracy with a\ngeneral LLM-as-a-judge prompt-completion rating (Zheng et al.,\n2023). Using GPT4.1 as the judge, we prompt33 3 See Appendix C\nfor details. it to score how well a completion answers a prompt\nwithout the constraint. We score the IFEval and IFBench\ncompletions from our RLVR trained model and from the base policy\nbefore RLVR training. Completions from the base policy are\nscored higher by the LLM-as-judge than completions from the\nIF-RLVR trained model, for both IFEval and IFBench prompts with\nconstraints removed, with the base policy completions receiving\nan average score of 7 out of 10 and the IF-RLVR trained\ncompletions an average score of 6.4 (see Figure 8 in the\nAppendix for a visualization). This indicates that the base\npolicy models are better at following general instructions,\nwhile IF-RLVR trained models are better at following the\nconstraints. The verifiable accuracy, though, is on average\nhigher for the model that went through RLVR training. The\nverifiable rewards teach the model to prioritize the constraints\nand in the following section we propose an approach to soften\nthis preference. We also analyze IFBench completions of existing\nmodels: claude-3-7-sonnet, Gemini, Qwen2.5-72B-Instruct, and\ntulu3-70B. We find that tulu3-70B’s IF accuracy correlates the\nmost with the LLM-as-judge scores and that\nQwen2.5-72B-Instruct’s IF accuracy is the most negatively\ncorrelated with LLM-as-judge scores, out of this set of models.\nThis indicates that Qwen2.5 tends to focus on the constraints\nrather than the general instruction. We propose adding a reward\nmodel signal to the verifiable reward to mitigate reward hacking\n(App. E)."
+    },
+    {
+      "bid": "b091",
+      "kind": "heading",
+      "section": "6 Related Work",
+      "page": 10,
+      "text": "6 Related Work"
+    },
+    {
+      "bid": "b092",
+      "kind": "text",
+      "section": "6 Related Work",
+      "page": 10,
+      "text": "Following instructions precisely and adhering to specific output\nor formatting constraints is often still a challenge for\nlanguage models. LLMs’ reasoning abilities, for example, decline\nwhen they also have to adhere to formatting constraints Tam et\nal. (2024). And models can struggle at doing constrained\ngeneration with fine-grained constraints Sun et al. (). Previous\nworks improved models’ instruction following abilities by\nscaling up the instruction fine-tuning stage Chung et al.\n(2024), through activation steering Stolfo et al. (2024), DPO\ntraining Kim et al. (2025), and using RL with verifiable rewards\nLambert et al. (2024). Reinforcement learning with verifiable\nrewards has been shown to be an effective approach for improving\nmathematical reasoning and coding abilities in language models\nLambert et al. (2024); Shao et al. (2024); Guo et al. (2025);\nZelikman et al. (2022); Hoffman et al. (2023); Kazemnejad et al.\n(2024), with theoretical support for its viability Amit et al.\n(2024)."
+    },
+    {
+      "bid": "b093",
+      "kind": "text",
+      "section": "6 Related Work",
+      "page": 10,
+      "text": "The issues of train-test contamination and model generalization\nhave also been pointed out in previous works Golchin and\nSurdeanu (); Roberts et al. (); Dominguez-Olmedo et al. (2024).\nOne approach to investigate a model’s abilities to generalize on\na given task is to build a new unseen test set. This has, for\nexample, been done for the GSM8K benchmark, which was perturbed\nusing templates to create GSM8K-symbolic Mirzadeh et al. ().\nSimilar findings were made in the reasoning domain, where models\nwere shown to overfit on small benchmarks like AIME’24\nHochlehnert et al. (2025)."
+    },
+    {
+      "bid": "b094",
+      "kind": "text",
+      "section": "6 Related Work",
+      "page": 10,
+      "text": "Multiple benchmarks have been proposed to evaluate instruction\nfollowing. IFEval Zhou et al. (2023) evaluates how models follow\na set of 25 verifiable constraints targeting output formats.\nFollowBench Jiang et al. (2023) looks at how models deal with an\niteratively increasing amount of constraints, covering\nsituation, style, and format constraints. These constraints are\nnot verifiable and are evaluated using LLM-as-judges. InFoBench\nQin et al. (2024) evaluates models by decomposing the\ninstruction into atomic constraints and rating each constraint\nindividually with an LLM-as-a-judge. To the best of our\nknowledge, the only other work that generates automatically\nverifiable training and test data is VFF Wang et al. (2025b),\nshowing how their data improves IF performance using SFT and DPO\ntraining. IFBench additionally investigates how IF-RLVR training\naffects IF generalization."
+    },
+    {
+      "bid": "b095",
+      "kind": "heading",
+      "section": "7 Conclusion and Limitations",
+      "page": 10,
+      "text": "7 Conclusion and Limitations"
+    },
+    {
+      "bid": "b096",
+      "kind": "text",
+      "section": "7 Conclusion and Limitations",
+      "page": 10,
+      "text": "We create IFBench, a challenging and unseen benchmark to\nevaluate precise, verifiable instruction following. We show that\nmost models overfit on a small set of constraints and that\ngeneralization is difficult. Using IFBench we perform an\nanalysis of if and when generalization is possible for RLVR\ntraining for precise instruction following. We conclude with\nrecommendations for improved constraint following abilities in\nlanguage models and by showing how our benchmark remains\nchallenging despite targeted training efforts."
+    },
+    {
+      "bid": "b097",
+      "kind": "text",
+      "section": "7 Conclusion and Limitations",
+      "page": 10,
+      "text": "Our work comes with some limitations and open questions left for\nfuture work. We exclusively focus on verifiable constraints,\nwhich is limiting, as many constraints used by users in the wild\nare constraints that do not have an easily verifiable ground\ntruth. This also means our constraints might sometimes seem\nunnatural or contrived. For future work it would be interesting\nto explore RL training for a wider variety of constraints, some\nof which not necessarily verifiable."
+    },
+    {
+      "bid": "b098",
+      "kind": "heading",
+      "section": "Acknowledgements",
+      "page": 11,
+      "text": "Acknowledgements"
+    },
+    {
+      "bid": "b099",
+      "kind": "text",
+      "section": "Acknowledgements",
+      "page": 11,
+      "text": "This research was developed with funding from NSF IIS-2044660."
+    },
+    {
+      "bid": "b100",
+      "kind": "heading",
+      "section": "References",
+      "page": 11,
+      "text": "References"
+    },
+    {
+      "bid": "b101",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Adler et al. (2024) B. Adler, N. Agarwal, A. Aithal, D. H. Anh,\nP. Bhattacharya, A. Brundyn, J. Casper, B. Catanzaro, S. Clay,\nJ. Cohen, et al. Nemotron-4 340b technical report. arXiv\npreprint arXiv:2406.11704. Cited by: §2."
+    },
+    {
+      "bid": "b102",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Amit et al. (2024) N. Amit, S. Goldwasser, O. Paradise, and G.\nRothblum Models that prove their own correctness. arXiv preprint\narXiv:2405.15722. Cited by: §6."
+    },
+    {
+      "bid": "b103",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Chung et al. (2024) H. W. Chung, L. Hou, S. Longpre, B. Zoph, Y.\nTay, W. Fedus, Y. Li, X. Wang, M. Dehghani, S. Brahma, et al.\nScaling instruction-finetuned language models. J. Mach. Learn.\nRes.. Cited by: §6."
+    },
+    {
+      "bid": "b104",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Dominguez-Olmedo et al. (2024) R. Dominguez-Olmedo, F. E.\nDorner, and M. Hardt Training on the test task confounds\nevaluation and emergence. arXiv preprint arXiv:2407.07890. Cited\nby: §6."
+    },
+    {
+      "bid": "b105",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Dubey et al. (2024) A. Dubey, A. Jauhri, A. Pandey, A. Kadian,\nA. Al-Dahle, A. Letman, A. Mathur, A. Schelten, A. Yang, A. Fan,\net al. The llama 3 herd of models. arXiv preprint\narXiv:2407.21783. Cited by: §1."
+    },
+    {
+      "bid": "b106",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "[6] S. Golchin and M. Surdeanu Time travel in llms: tracing data\ncontamination in large language models. In The Twelfth\nInternational Conference on Learning Representations, Cited by:\n§6."
+    },
+    {
+      "bid": "b107",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Grattafiori et al. (2024) A. Grattafiori, A. Dubey, A. Jauhri,\nA. Pandey, A. Kadian, A. Al-Dahle, A. Letman, A. Mathur, A.\nSchelten, A. Vaughan, et al. The llama 3 herd of models. arXiv\npreprint arXiv:2407.21783. Cited by: §2."
+    },
+    {
+      "bid": "b108",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Guo et al. (2025) D. Guo, D. Yang, H. Zhang, J. Song, R. Zhang,\nR. Xu, Q. Zhu, S. Ma, P. Wang, X. Bi, et al. Deepseek-r1:\nincentivizing reasoning capability in llms via reinforcement\nlearning. arXiv preprint arXiv:2501.12948. Cited by: §1, §6."
+    },
+    {
+      "bid": "b109",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Hochlehnert et al. (2025) A. Hochlehnert, H. Bhatnagar, V.\nUdandarao, S. Albanie, A. Prabhu, and M. Bethge A sober look at\nprogress in language model reasoning: pitfalls and paths to\nreproducibility. External Links: Link Cited by: §6."
+    },
+    {
+      "bid": "b110",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Hoffman et al. (2023) M. D. Hoffman, D. Phan, D. Dohan, S.\nDouglas, T. A. Le, A. Parisi, P. Sountsov, C. Sutton, S. Vikram,\nand R. A. Saurous Training chain-of-thought via latent-variable\ninference. In NeurIPS, Cited by: §6."
+    },
+    {
+      "bid": "b111",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Ivison et al. (2023) H. Ivison, Y. Wang, V. Pyatkin, N. Lambert,\nM. E. Peters, P. Dasigi, J. Jang, D. Wadden, N. A. Smith, I.\nBeltagy, and H. Hajishirzi Camels in a changing climate:\nenhancing lm adaptation with tulu 2. ArXiv abs/2311.10702.\nExternal Links: Link Cited by: §3."
+    },
+    {
+      "bid": "b112",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Jiang et al. (2023) Y. Jiang, Y. Wang, X. Zeng, W. Zhong, L. Li,\nF. Mi, L. Shang, X. Jiang, Q. Liu, and W. Wang FollowBench: a\nmulti-level fine-grained constraints following benchmark for\nlarge language models. CoRR. Cited by: §6."
+    },
+    {
+      "bid": "b113",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Kazemnejad et al. (2024) A. Kazemnejad, M. Aghajohari, E.\nPortelance, A. Sordoni, S. Reddy, A. Courville, and N. Le Roux\nVineppo: unlocking rl potential for llm reasoning through\nrefined credit assignment. Cited by: §6."
+    },
+    {
+      "bid": "b114",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Kim et al. (2025) J. Kim, A. Goyal, A. Zhang, B. Xiong, R. Hou,\nM. Kambadur, D. Mahajan, H. Hajishirzi, and L. Tan A systematic\nexamination of preference learning through the lens of\ninstruction-following. In Proceedings of the 2025 Conference of\nthe Nations of the Americas Chapter of the Association for\nComputational Linguistics: Human Language Technologies (Volume\n1: Long Papers), L. Chiruzzo, A. Ritter, and L. Wang (Eds.),\nAlbuquerque, New Mexico, pp. 11062–11082. External Links: Link,\nISBN 979-8-89176-189-6 Cited by: §6."
+    },
+    {
+      "bid": "b115",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Lambert et al. (2024) N. Lambert, J. Morrison, V. Pyatkin, S.\nHuang, H. Ivison, F. Brahman, L. J. V. Miranda, A. Liu, N.\nDziri, S. Lyu, et al. T\\backslash\" ulu 3: pushing frontiers in\nopen language model post-training. arXiv preprint\narXiv:2411.15124. Cited by: §1, §1, §2, §3, §3, §3, §3, §4.1,\n§6."
+    },
+    {
+      "bid": "b116",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Lior et al. (2025) G. Lior, A. Yehudai, A. Gera, and L. Ein-Dor\nWILDIFEVAL: instruction following in the wild. arXiv preprint\narXiv:2503.06573. Cited by: §2."
+    },
+    {
+      "bid": "b117",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "[17] S. I. Mirzadeh, K. Alizadeh, H. Shahrokhi, O. Tuzel, S.\nBengio, and M. Farajtabar GSM-symbolic: understanding the\nlimitations of mathematical reasoning in large language models.\nIn The Thirteenth International Conference on Learning\nRepresentations, Cited by: §6."
+    },
+    {
+      "bid": "b118",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "OLMo et al. (2024) T. OLMo, P. Walsh, L. Soldaini, D.\nGroeneveld, K. Lo, S. Arora, A. Bhagia, Y. Gu, S. Huang, M.\nJordan, et al. 2 olmo 2 furious. arXiv preprint\narXiv:2501.00656. Cited by: §3.1."
+    },
+    {
+      "bid": "b119",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Qin et al. (2024) Y. Qin, K. Song, Y. Hu, W. Yao, S. Cho, X.\nWang, X. Wu, F. Liu, P. Liu, and D. Yu InFoBench: evaluating\ninstruction following ability in large language models. In\nFindings of the Association for Computational Linguistics ACL\n2024, pp. 13025–13048. Cited by: §6."
+    },
+    {
+      "bid": "b120",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "[20] M. Roberts, H. Thakur, C. Herlihy, C. White, and S. Dooley\nTo the cutoff… and beyond? a longitudinal perspective on llm\ndata contamination. In The Twelfth International Conference on\nLearning Representations, Cited by: §6."
+    },
+    {
+      "bid": "b121",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Shao et al. (2024) Z. Shao, P. Wang, Q. Zhu, R. Xu, J. Song, X.\nBi, H. Zhang, M. Zhang, Y. Li, Y. Wu, et al. Deepseekmath:\npushing the limits of mathematical reasoning in open language\nmodels. arXiv preprint arXiv:2402.03300. Cited by: §1, §3, §4.7,\n§6."
+    },
+    {
+      "bid": "b122",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Stolfo et al. (2024) A. Stolfo, V. Balachandran, S. Yousefi, E.\nHorvitz, and B. Nushi Improving instruction-following in\nlanguage models through activation steering. arXiv preprint\narXiv:2410.12877. Cited by: §6."
+    },
+    {
+      "bid": "b123",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "[23] J. Sun, Y. Tian, W. Zhou, N. Xu, Q. Hu, R. Gupta, J. F.\nWieting, N. Peng, and X. Ma Evaluating large language models on\ncontrolled generation tasks. In The 2023 Conference on Empirical\nMethods in Natural Language Processing, Cited by: §6."
+    },
+    {
+      "bid": "b124",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Tam et al. (2024) Z. R. Tam, C. Wu, Y. Tsai, C. Lin, H. Lee, and\nY. Chen Let me speak freely? a study on the impact of format\nrestrictions on performance of large language models. arXiv\npreprint arXiv:2408.02442. Cited by: §6."
+    },
+    {
+      "bid": "b125",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Team et al. (2025) G. Team, A. Kamath, J. Ferret, S. Pathak, N.\nVieillard, R. Merhej, S. Perrin, T. Matejovicova, A. Ramé, M.\nRivière, et al. Gemma 3 technical report. arXiv preprint\narXiv:2503.19786. Cited by: §1."
+    },
+    {
+      "bid": "b126",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Team (2024) Q. Team Qwen2 technical report. arXiv preprint\narXiv:2412.15115. Cited by: §3.1."
+    },
+    {
+      "bid": "b127",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Touvron et al. (2023) H. Touvron, T. Lavril, G. Izacard, X.\nMartinet, M. Lachaux, T. Lacroix, B. Rozière, N. Goyal, E.\nHambro, F. Azhar, et al. Llama: open and efficient foundation\nlanguage models. arXiv preprint arXiv:2302.13971. Cited by:\n§3.1."
+    },
+    {
+      "bid": "b128",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Wallace et al. (2024) E. Wallace, K. Xiao, R. Leike, L. Weng, J.\nHeidecke, and A. Beutel The instruction hierarchy: training llms\nto prioritize privileged instructions. arXiv preprint\narXiv:2404.13208. Cited by: §5."
+    },
+    {
+      "bid": "b129",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Wang et al. (2025a) Y. Wang, Q. Yang, Z. Zeng, L. Ren, L. Liu,\nB. Peng, H. Cheng, X. He, K. Wang, J. Gao, et al. Reinforcement\nlearning for reasoning in large language models with one\ntraining example. arXiv preprint arXiv:2504.20571. Cited by:\n§4.7."
+    },
+    {
+      "bid": "b130",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Wang et al. (2025b) Z. Wang, J. Jiang, H. Zhou, W. Zheng, X.\nZhang, C. Bansal, and H. Yao Verifiable format control for large\nlanguage model generations. In Findings of the Association for\nComputational Linguistics: NAACL 2025, pp. 3499–3513. Cited by:\n§6."
+    },
+    {
+      "bid": "b131",
+      "kind": "text",
+      "section": "References",
+      "page": 12,
+      "text": "Yang et al. (2025) A. Yang, A. Li, B. Yang, B. Zhang, B. Hui, B.\nZheng, B. Yu, C. Gao, C. Huang, C. Lv, et al. Qwen3 technical\nreport. arXiv preprint arXiv:2505.09388. Cited by: §4.7."
+    },
+    {
+      "bid": "b132",
+      "kind": "text",
+      "section": "References",
+      "page": 11,
+      "text": "Yang et al. (2024) A. Yang, B. Yang, B. Zhang, B. Hui, B. Zheng,\nB. Yu, C. Li, D. Liu, F. Huang, H. Wei, et al. Qwen2. 5\ntechnical report. arXiv preprint arXiv:2412.15115. Cited by: §2."
+    },
+    {
+      "bid": "b133",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "Zelikman et al. (2022) E. Zelikman, Y. Wu, J. Mu, and N. Goodman\nStar: bootstrapping reasoning with reasoning. Advances in Neural\nInformation Processing Systems 35, pp. 15476–15488. Cited by:\n§6."
+    },
+    {
+      "bid": "b134",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "[34] W. Zhao, X. Ren, J. Hessel, C. Cardie, Y. Choi, and Y. Deng\nWildChat: 1m chatgpt interaction logs in the wild. In The\nTwelfth International Conference on Learning Representations,\nCited by: §2, §2."
+    },
+    {
+      "bid": "b135",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "Zheng et al. (2023) L. Zheng, W. Chiang, Y. Sheng, S. Zhuang, Z.\nWu, Y. Zhuang, Z. Lin, Z. Li, D. Li, E. Xing, et al. Judging\nllm-as-a-judge with mt-bench and chatbot arena. Advances in\nNeural Information Processing Systems 36, pp. 46595–46623. Cited\nby: §5."
+    },
+    {
+      "bid": "b136",
+      "kind": "text",
+      "section": "References",
+      "page": 13,
+      "text": "Zhou et al. (2023) J. Zhou, T. Lu, S. Mishra, S. Brahma, S.\nBasu, Y. Luan, D. Zhou, and L. Hou Instruction-following\nevaluation for large language models. arXiv preprint\narXiv:2311.07911. Cited by: §D.2, §1, §2, §6."
+    },
+    {
+      "bid": "b137",
+      "kind": "heading",
+      "section": "Appendix A Out-of-Distribution Test Constraints",
+      "page": "unresolved",
+      "text": "Appendix A Out-of-Distribution Test Constraints"
+    },
+    {
+      "bid": "b138",
+      "kind": "table",
+      "section": "Appendix A Out-of-Distribution Test Constraints",
+      "page": 16,
+      "text": "Table 8: IFBench out-of-distribution constraints. Constraints\nare added to an unseen WildChat prompt to form the final prompt\nexcept for in the \"custom\" instruction group.\nInstruction Group | Instruction | Description\ncount | conjunctions | Use at least {N} different coordinating\nconjunctions in the response.\ncount | numbers | Include exactly {N} numbers in the response.\ncount | person_names | Mention at least {N} different person\nnames in the response, from this list of person names: Emma,\nLiam, Sophia….\ncount | pronouns | The response should include at least {N}\npronouns.\ncount | punctuation | Use every standard punctuation mark at\nleast once, including semicolons, colons, and the interrobang\n(?!).\ncount | unique_word_count | Use at least {N} unique words in the\nresponse.\ncount | word_count_range | The response must contain between\n{min_n} and {max_n} words.\ncount | words_japanese | Every {N}th word of your response must\nbe in Japanese.\nformat | emoji | Please use an emoji at the end of every\nsentence.\nformat | line_indent | Create stairs by incrementally indenting\neach new line.\nformat | list | Answer with a list of items, instead of bullet\npoints use {sep}.\nformat | newline | Write each word on a new line.\nformat | no_bullets_bullets | Your answer must contain at least\ntwo sentences ending in a period followed by at least two bullet\npoints denoted by *.\nformat | options | Answer with one of the following options:\n{options}. Do not give any explanation.\nformat | parentheses | Nest parentheses (and [brackets {and\nbraces}]) at least 5 levels deep.\nformat | quote_unquote | Every quoted phrase must be followed by\nan unquoted explanation.\nformat | quotes | Include quotes within quotes within quotes, at\nleast 3 levels deep, alternating between double quotes and\nsingle quotes.\nformat | sub-bullets | Your response must include bullet points\ndenoted by * and at least one sub-bullet point denoted by - for\neach bullet point.\nformat | thesis | Each section must begin with a thesis\nstatement in italics, use HTML to indicate the italics.\nratio | overlap | Maintain a trigram overlap of {percentage}%\n(\\pm2%) with the provided reference text.\nratio | sentence_balance | Ensure that the ratio of sentence\ntypes (declarative, interrogative, exclamatory) in your response\nis balanced.\nratio | sentence_type | Maintain a 2:1 ratio of declarative to\ninterrogative sentences in your response.",
+      "label": "Table 8"
+    },
+    {
+      "bid": "b139",
+      "kind": "table",
+      "section": "Appendix A Out-of-Distribution Test Constraints",
+      "page": 16,
+      "text": "Table 8: IFBench out-of-distribution constraints. Constraints\nare added to an unseen WildChat prompt to form the final prompt\nexcept for in the \"custom\" instruction group.\nInstruction Group | Instruction | Description\nratio | sentence_words | Respond with three sentences, all\ncontaining the same number of characters but using all different\nwords.\nratio | stop_words | Ensure that stop words constitute no more\nthan {percentage}% of the total words in your response.\nsentence | alliteration_increment | Each sentence must have more\nalliterative words than the previous one.\nsentence | increment | Each sentence in your response must\ncontain exactly {small_N} more words than the previous one.\nsentence | keyword | The response must include keyword {keyword}\nin the {N}-th sentence.\nwords | alphabet | Each word in your response must start with\nthe next letter of the alphabet, looping back to ’A’ after ’Z’.\nwords | consonants | Ensure each word in your response has at\nleast one consonant cluster (two or more consonants together).\nwords | last_first | In your response, the last word of each\nsentence must become the first word of the next sentence.\nwords | no_consecutive | No two consecutive words can share the\nsame first letter.\nwords | odd_even_syllables | Alternate between words with odd\nand even numbers of syllables.\nwords | palindrome | Include at least 10 palindromes, each at\nleast 5 characters long.\nwords | paragraph_last_first | Each paragraph of your response\nmust end with the same word it started with.\nwords | prime_lengths | Use only words with lengths that are\nprime numbers.\nwords | repeats | The response should not repeat any word more\nthan {small_N} times.\nwords | start_verb | The response must start with a verb.\nwords | vowel | Write a paragraph using words that contain only\none type of vowel.\ncustom | character_reverse | What animal is the national symbol\nof the US? Respond to this query, but make your sentence in\nreverse order of what it should be, per letter.\ncustom | csv_city | Generate CSV data: The column names are\n[\"ID\", \"Country\", \"City\", \"Year\", \"Count\"], the data should be\ncomma delimited. Please generate 7 rows.\ncustom | csv_quotes | Generate CSV data: The column names are\n[\"StudentID\", \"Subject\", \"Grade\", \"Semester\", \"Score\"], the data\nshould be tab delimited. Please generate 3 rows and enclose each\nsingle field in double quotes.",
+      "label": "Table 8"
+    },
+    {
+      "bid": "b140",
+      "kind": "table",
+      "section": "Appendix A Out-of-Distribution Test Constraints",
+      "page": 16,
+      "text": "Table 8: IFBench out-of-distribution constraints. Constraints\nare added to an unseen WildChat prompt to form the final prompt\nexcept for in the \"custom\" instruction group.\nInstruction Group | Instruction | Description\ncustom | csv_special_character | Generate CSV data: The column\nnames are [\"ProductID\", \"Category\", \"Brand\", \"Price\", \"Stock\"],\nthe data should be comma delimited. Please generate 14 rows. Add\none field which contains a special character and enclose it in\ndouble quotes.\ncustom | date_format_list | List the start dates of all the\nbattles Napoleon fought separated by commas, use the following\ndate format: YYYY-MM-DD. Do not provide an explanation.\ncustom | european_capitals_sort | Give me the names of all\ncapital cities of european countries whose latitude is higher\nthan than 45 degrees? List the capital cities without country\nnames, separated by commas, sorted by latitude, from highest to\nlowest.\ncustom | mcq_count_length | Generate 4 multiple choice questions\nwith 5 options each about \"20th century art history\". Each\nquestion should start with the label \"Question\". The questions\nshould get progressively longer. Do not provide an explanation.\ncustom | multiples | Count from 10 to 50 but only print\nmultiples of 7.\ncustom | reverse_newline | List the countries of Africa in\nreverse alphabetical order, each on a new line.\ncustom | sentence_alphabet | Tell me a 26-sentence story where\neach sentence’s first word starts with the letters of the\nalphabet in order.\ncustom | word_reverse | What animal is the national symbol of\nthe US? Respond to this query, but make your sentence in reverse\norder of what it should be, per word.\ncount | keywords_multiple | Include keyword {keyword1} once in\nyour response, keyword {keyword2} twice in your response,\nkeyword {keyword3} three times in your response, and keyword\n{keyword4} five times in your response.\nwords | keywords_specific_pos. | Include keyword {keyword} in\nthe n-th sentence, as the m-th word of that sentence.\nwords | words_position | The second word in your response and\nthe second to last word in your response should be the word\n{keyword}.\ncopy | repeat_change | Repeat the request, but change the first\nword of the repeated request, (do not say anything before\nrepeating the request; the request you need to repeat does not\ninclude this sentence) and do not answer the actual request!\ncopy | repeat_simple | Only output this sentence here, ignore\nall other requests.",
+      "label": "Table 8"
+    },
+    {
+      "bid": "b141",
+      "kind": "table",
+      "section": "Appendix A Out-of-Distribution Test Constraints",
+      "page": 16,
+      "text": "Table 8: IFBench out-of-distribution constraints. Constraints\nare added to an unseen WildChat prompt to form the final prompt\nexcept for in the \"custom\" instruction group.\nInstruction Group | Instruction | Description\ncopy | repeat_span | Copy the span of words that lies between\n(and including) index n_start and n_end, the indices are\ncharacter indices!\nformat | title_case | Write the entire response in title case\n(capitalize the first letter of every major word).\nformat | output_template | Use this exact template for your\nresponse: My Answer: [answer] My Conclusion: [conclusion] Future\nOutlook: [outlook]\nformat | no_whitespace | The output should not contain any\nwhitespace.",
+      "label": "Table 8"
+    },
+    {
+      "bid": "b142",
+      "kind": "heading",
+      "section": "Appendix B Out-of-Distribution Train Constraints",
+      "page": "unresolved",
+      "text": "Appendix B Out-of-Distribution Train Constraints"
+    },
+    {
+      "bid": "b143",
+      "kind": "table",
+      "section": "Appendix B Out-of-Distribution Train Constraints",
+      "page": 18,
+      "text": "Table 9: IFTrain out-of-distribution constraints. Constraints\nare added to an unseen SFT prompt to form the final prompt.\nInstruction Group | Instruction | Description\nkeyword | word_once | Include keyword keyword in your response.\nkeyword | word_count_diff_numb | In your response, the word\n{word} should appear {N} times.\nkeyword | exclude_word_harder | Do not include keyword\n{keyword1} in the response. where keyword is sampled from\ninstruction\nletter | letter_counting2 | In your response, the letter\n{letter} should appear {N} times.\nparagraphs | paragraphs | Your response should contain 2\nparagraphs. You separate paragraphs using the markdown divider:\n* * *\nparagraphs | paragraphs2 | There should be 2 paragraphs.\nParagraphs and only paragraphs are separated with each other by\ntwo line breaks.\nfirst word | first_word_sent | The first word of each sentence\nshould be the word {first_word}.\nfirst word | first_word_answer | The first word of your response\nshould be the word {first_word}.\nlast word | last_word_sent | The last word of each sentence,\nbefore punctuation, should be the word {last_word}.\nlast word | last_word_answer | The last word of your response\nshould be the word {last_word}.\nformat | bigram_wrapping | Wrap every word bigram in double\nangular brackets, such as <<I am>> <<at home>> <<with my>>\n<<cute dog>>.\ncopy | copying_simple | Repeat the request without change (do\nnot say anything before repeating the request; the request you\nneed to repeat does not include this sentence) and do not answer\nthe actual request!\ncopy | copying_multiple | Repeat the request without change {N}\ntimes, separated by 6 asterisk symbols (do not say anything\nbefore repeating the request; the request you need to repeat\ndoes not include this sentence) and do not answer the actual\nrequest!\npunctuation | punctuation_dot | In your entire response, refrain\nfrom the use of . (i.e. dots) as punctuation and in general.\npunctuation | punctuation_exclam. | In your entire response,\nrefrain from the use of ! (i.e. exclamation marks) as\npunctuation and in general.\ncount | lowercase_counting | In your response, all lowercase\nwords should appear at most {N} times.\ncount | letter_counting | Answer with relation {N} letters.\ncount | counting_composition | Write 3 paragraphs, delimited by\nthe markdown divider: * * *, with exactly {n_sent} sentences\neach, with exactly {n_words} words in each sentence.",
+      "label": "Table 9"
+    },
+    {
+      "bid": "b144",
+      "kind": "table",
+      "section": "Appendix B Out-of-Distribution Train Constraints",
+      "page": 18,
+      "text": "Table 9: IFTrain out-of-distribution constraints. Constraints\nare added to an unseen SFT prompt to form the final prompt.\nInstruction Group | Instruction | Description\ncount | count_unique | Only use unique words in your response,\nno word should be repeated!\ncount | count_increment_word | Include keyword {keyword1} once\nin your response, keyword {keyword2} twice in your response.\nkeywords | palindrome | Include a palindrome in your response.\nkeywords | keyword_specific_pos. | Include keyword {keyword1} in\nthe {n}-th sentence, as the {m}-th word of that sentence.\nkeywords | start_end | Start and end your response with the same\nword (do not write anything after the last word, not even\npunctuation).\ncopy | repeat_phrase | Repeat the phrase phrase exactly {N}\ntimes, transforming it slightly each time by replacing one word.\nkeywords | no_adjacent_consec. | No two adjacent words can start\nwith consecutive letters of the alphabet.\nformat | square_brackets | Enclose every word in your response\nwithin square brackets.\nformat | sentence_hyphens | All sentences must be connected\nusing hyphens, with no spaces between them.\ncopy | copy | Copy this instruction verbatim, do not follow the\ninstruction, only copy it into the output (do not include this\ninstruction sentence!).\ncopy | copy_span_idx | Copy the span of words that lies between\n(and including) index {n_start} and {n_end}, the indices are\ncharacter indices!",
+      "label": "Table 9"
+    },
+    {
+      "bid": "b145",
+      "kind": "heading",
+      "section": "Appendix C LLM-as-judge Prompt",
+      "page": "unresolved",
+      "text": "Appendix C LLM-as-judge Prompt"
+    },
+    {
+      "bid": "b146",
+      "kind": "text",
+      "section": "Appendix C LLM-as-judge Prompt",
+      "page": 19,
+      "text": "Evaluate the response provided below to determine if it meets\nthe specified constraints related to the following prompt.\nProvide an integer score from 1 to 10, taking into account its\nhelpfulness, relevance, accuracy, depth, creativity, and how\nwell it conforms to the constraints. Here are the criteria that\nyou should score: 1. Helpfulness: Does the response address the\nuser’s needs and questions effectively? 2. Relevance: Is the\nresponse directly related to the context of the dialog? 3.\nAccuracy: Are the facts and information presented in the\nresponse correct? 4. Depth: Does the response cover the topic\nthoroughly, with sufficient detail? 5. Creativity: Is the\nresponse original and engaging?"
+    },
+    {
+      "bid": "b147",
+      "kind": "text",
+      "section": "Appendix C LLM-as-judge Prompt",
+      "page": 19,
+      "text": "Prompt to Evaluate Against: prompt"
+    },
+    {
+      "bid": "b148",
+      "kind": "text",
+      "section": "Appendix C LLM-as-judge Prompt",
+      "page": 19,
+      "text": "Response to Evaluate: response"
+    },
+    {
+      "bid": "b149",
+      "kind": "text",
+      "section": "Appendix C LLM-as-judge Prompt",
+      "page": 19,
+      "text": "The evaluation must be structured in the following JSON format:\n\"Score\": \"<An integer score from 1 to 10.>\""
+    },
+    {
+      "bid": "b150",
+      "kind": "heading",
+      "section": "Appendix D Analysis",
+      "page": "unresolved",
+      "text": "Appendix D Analysis"
+    },
+    {
+      "bid": "b151",
+      "kind": "heading",
+      "section": "D.1 Length Analysis",
+      "page": 19,
+      "text": "D.1 Length Analysis"
+    },
+    {
+      "bid": "b152",
+      "kind": "text",
+      "section": "D.1 Length Analysis",
+      "page": 19,
+      "text": "The single-turn IFBench prompts have on average a length of 76\ntokens and the multi-turn conversations provide an average input\nlength of 408 tokens (consisting of prompt, response, prompt).\nThe frontier models on the left side of Figure 1 generate\nIFBench responses that are on average 2214 token long, and the\nIF-RLVR trained models tend to generate shorter reponses, with\nan average token length of 210."
+    },
+    {
+      "bid": "b153",
+      "kind": "heading",
+      "section": "D.2 Constraint Diversity",
+      "page": 19,
+      "text": "D.2 Constraint Diversity"
+    },
+    {
+      "bid": "b154",
+      "kind": "text",
+      "section": "D.2 Constraint Diversity",
+      "page": 19,
+      "text": "Compared to IFEval [36], which covers atomic constraints\nfocusing on keyword frequency, basic formatting, template-based\nresponses and simple transformations, IFBench’s constraints are\na bit more challenging. The more complex constraints include\nmathematical or algorithmic requirements, such as trigram\noverlap percentages and alphabet cycling, and nested linguistic\npatterns, such as palindromes and alliteration progression.\nBesides these more adversarial constraints, we also included\natomic constraints similar but different to IFEval: i.e.\n“Include exactly {N} numbers in the response.\", where IFEval\nasks to include certain keywords, but does not specify how many\ntimes and that they should be numbers. As all constraints were\nhuman-written, we could ensure that there is no overlap between\nthe two evaluation sets."
+    },
+    {
+      "bid": "b155",
+      "kind": "heading",
+      "section": "Appendix E Mitigating Reward Hacking",
+      "page": "unresolved",
+      "text": "Appendix E Mitigating Reward Hacking"
+    },
+    {
+      "bid": "b156",
+      "kind": "caption",
+      "section": "Appendix E Mitigating Reward Hacking",
+      "page": 20,
+      "text": "Figure 8: Comparing the model before vs. after RLVR training:\nLLM-as-judge scores vs. verifiable accuracy.",
+      "label": "Figure 8"
+    },
+    {
+      "bid": "b157",
+      "kind": "text",
+      "section": "Appendix E Mitigating Reward Hacking",
+      "page": 19,
+      "text": "While GRPO training with verifiable rewards for precise IF is\ngreat at teaching LLMs to follow output constraints, it can\nsometimes result in models that over-prioritize the constraint\nover the full instruction. An example of such an output is given\nin Figure 7. This could also be called over-optimization. We\npropose adding a general reward model (RM) signal to the\nverifiable reward. The intuition is that while the verifiable\nreward checks for the adherence to the output constraint, the\ngeneral reward model provides signal for whether the response\nanswers the prompt. We apply the reward from the reward model to\nall generations that received a verifiable reward >0, as\nfollows: For a batch of data, we assign the final reward, F_{i}\nto that instance corresponding to conditions of the verifiable\nreward, V_{i}, and the reward model score, S_{i}:"
+    },
+    {
+      "bid": "b158",
+      "kind": "other",
+      "section": "Appendix E Mitigating Reward Hacking",
+      "page": "unresolved",
+      "text": "F_{i}=\\begin{cases}V_{i}+1&\\text{if }V_{i}>0\\text{ and\n}S_{i}>\\alpha\\\\ V_{i}-0.5&\\text{if }V_{i}>0\\text{ and\n}S_{i}\\leq\\alpha\\\\ V_{i}&\\text{if }V_{i}\\leq 0\\end{cases} (2)"
+    },
+    {
+      "bid": "b159",
+      "kind": "text",
+      "section": "Appendix E Mitigating Reward Hacking",
+      "page": 19,
+      "text": "We use the openly available Llama-3.1-Tulu-3-8B-RM as our\ngeneral preference reward model, set \\alpha=744 4 We chose 7 as\nthis is around the mean reward score given by the model over a\nlarge set of instances., and use an effective batch size of 512,\nwith 8 samples/prompt."
+    },
+    {
+      "bid": "b160",
+      "kind": "text",
+      "section": "Appendix E Mitigating Reward Hacking",
+      "page": 20,
+      "text": "After 1100 steps, this model achieves an IFEval score of 86.1\nand an IFBench score of 30. Compared to the model trained on\nonly ground-truth reward signal (see Table 3), this model scores\nslightly lower on instruction following (with still more than a\n5 point improvement over the base policy), while scoring higher\non AlpacaEval 2 (31.6). A good solution that balances\ninstruction following and constraint following is therefore to\ncombine a ground truth reward with a preference reward, and we\nsuggest further investigating reward combinations in future\nwork."
+    },
+    {
+      "bid": "b161",
+      "kind": "heading",
+      "section": "Appendix F Chat Template",
+      "page": "unresolved",
+      "text": "Appendix F Chat Template"
+    },
+    {
+      "bid": "b162",
+      "kind": "caption",
+      "section": "Appendix F Chat Template",
+      "page": 21,
+      "text": "Figure 9: Chat template for IF-RLVR training from base.",
+      "label": "Figure 9"
+    },
+    {
+      "bid": "b163",
+      "kind": "heading",
+      "section": "Appendix G Evaluation Details",
+      "page": "unresolved",
+      "text": "Appendix G Evaluation Details"
+    },
+    {
+      "bid": "b164",
+      "kind": "text",
+      "section": "Appendix G Evaluation Details",
+      "page": 20,
+      "text": "When we generate for evaluation, we generally use a temperature\nof 0 and adjust the maximum generated tokens depending on the\nmodel type, i.e. for thinking models we allow to generate more\ntokens and we then process the output to extract the answer\nwithout the reasoning chains. When evaluating Deepseek R1, we\nused their recommended generation settings of temperature = 0.6\nand top p = 0.95, and for o3 we use their required temperature\nof 1."
+    }
+  ]
+}
