@@ -1,0 +1,16 @@
+{"source_instance_id": "cub_02", "variant_instance_id": "cub_02__claim_paraphrase", "transformation": "claim_paraphrase", "semantic_equivalence_checked": true, "checked_by": "polina"}
+{"source_instance_id": "cub_02", "variant_instance_id": "cub_02__article_format", "transformation": "article_format", "semantic_equivalence_checked": true, "checked_by": "automated_whitespace_check"}
+{"source_instance_id": "cub_03", "variant_instance_id": "cub_03__claim_paraphrase", "transformation": "claim_paraphrase", "semantic_equivalence_checked": true, "checked_by": "polina"}
+{"source_instance_id": "cub_03", "variant_instance_id": "cub_03__article_format", "transformation": "article_format", "semantic_equivalence_checked": true, "checked_by": "automated_whitespace_check"}
+{"source_instance_id": "cub_04", "variant_instance_id": "cub_04__claim_paraphrase", "transformation": "claim_paraphrase", "semantic_equivalence_checked": true, "checked_by": "polina"}
+{"source_instance_id": "cub_04", "variant_instance_id": "cub_04__article_format", "transformation": "article_format", "semantic_equivalence_checked": true, "checked_by": "automated_whitespace_check"}
+{"source_instance_id": "cub_06", "variant_instance_id": "cub_06__claim_paraphrase", "transformation": "claim_paraphrase", "semantic_equivalence_checked": true, "checked_by": "polina"}
+{"source_instance_id": "cub_06", "variant_instance_id": "cub_06__article_format", "transformation": "article_format", "semantic_equivalence_checked": true, "checked_by": "automated_whitespace_check"}
+{"source_instance_id": "ifbench_01", "variant_instance_id": "ifbench_01__claim_paraphrase", "transformation": "claim_paraphrase", "semantic_equivalence_checked": true, "checked_by": "student_01"}
+{"source_instance_id": "ifbench_01", "variant_instance_id": "ifbench_01__article_format", "transformation": "article_format", "semantic_equivalence_checked": true, "checked_by": "automated_whitespace_check"}
+{"source_instance_id": "ifbench_02", "variant_instance_id": "ifbench_02__claim_paraphrase", "transformation": "claim_paraphrase", "semantic_equivalence_checked": true, "checked_by": "student_01"}
+{"source_instance_id": "ifbench_02", "variant_instance_id": "ifbench_02__article_format", "transformation": "article_format", "semantic_equivalence_checked": true, "checked_by": "automated_whitespace_check"}
+{"source_instance_id": "ifbench_03", "variant_instance_id": "ifbench_03__claim_paraphrase", "transformation": "claim_paraphrase", "semantic_equivalence_checked": true, "checked_by": "student_01"}
+{"source_instance_id": "ifbench_03", "variant_instance_id": "ifbench_03__article_format", "transformation": "article_format", "semantic_equivalence_checked": true, "checked_by": "automated_whitespace_check"}
+{"source_instance_id": "ifbench_04", "variant_instance_id": "ifbench_04__claim_paraphrase", "transformation": "claim_paraphrase", "semantic_equivalence_checked": true, "checked_by": "student_01"}
+{"source_instance_id": "ifbench_04", "variant_instance_id": "ifbench_04__article_format", "transformation": "article_format", "semantic_equivalence_checked": true, "checked_by": "automated_whitespace_check"}
