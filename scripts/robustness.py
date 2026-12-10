@@ -12,6 +12,7 @@ if __package__ in (None, ""):
 from scripts.score import fraction
 from scripts.validate import cross_check
 from src.paper_loader import ROOT, jsonl, load_records, paper_for, write_jsonl
+from src.retrieval import BM25Index, analyze_claim, pack_context
 
 TRANSFORMS = ("claim_paraphrase", "article_format")
 
@@ -28,7 +29,7 @@ def formatting_copy(paper):
     ]}
 
 
-def prepare(inputs_path, checked_path, output_dir, minimum):
+def prepare(inputs_path, checked_path, output_dir, minimum, *, draft=False):
     inputs = load_records(inputs_path, "input")
     output_dir = output_dir.resolve()
     try:
@@ -46,9 +47,11 @@ def prepare(inputs_path, checked_path, output_dir, minimum):
             raise ValueError(f"{checked_path}:{line}: duplicate or unknown instance")
         if not isinstance(claim, str) or not claim.strip() or claim.strip() == inputs[iid]["claim"]["text"]:
             raise ValueError(f"{iid}: specify a different paraphrase")
-        if not all(isinstance(x, str) and x.strip() for x in (author, reviewer)) or (
-            author == reviewer or row.get("semantic_equivalence_checked") is not True
-        ):
+        confirmed = (
+            all(isinstance(x, str) and x.strip() for x in (author, reviewer))
+            and author != reviewer and row.get("semantic_equivalence_checked") is True
+        )
+        if not confirmed and not draft:
             raise ValueError(f"{iid}: paraphrase needs confirmation from a second team member")
         seen.add(iid)
         source = inputs[iid]
@@ -72,8 +75,10 @@ def prepare(inputs_path, checked_path, output_dir, minimum):
             cases.append(variant)
             manifest.append({
                 "source_instance_id": iid, "variant_instance_id": variant_id,
-                "transformation": transformation, "semantic_equivalence_checked": True,
-                "checked_by": reviewer if transformation == "claim_paraphrase" else "automated_whitespace_check",
+                "transformation": transformation,
+                "semantic_equivalence_checked": confirmed if transformation == "claim_paraphrase" else True,
+                "checked_by": (reviewer if confirmed else None) if transformation == "claim_paraphrase"
+                else "automated_whitespace_check",
             })
     if len(seen) < minimum:
         raise ValueError(f"Need {minimum} independently checked paraphrases, found {len(seen)}")
@@ -91,7 +96,7 @@ def prepare(inputs_path, checked_path, output_dir, minimum):
     print(f"{len(cases)} transformed inputs in {output_dir}")
 
 
-def compare(original, variant, manifest, gold):
+def compare(original, variant, manifest, gold, *, draft=False):
     outcomes = defaultdict(list)
     if not manifest or variant.keys() != manifest.keys():
         raise ValueError("variant predictions must cover exactly the manifest IDs")
@@ -99,7 +104,7 @@ def compare(original, variant, manifest, gold):
     for key, row in manifest.items():
         iid = row["source_instance_id"]
         group = row["transformation"]
-        if iid not in original or iid not in gold or not row["semantic_equivalence_checked"]:
+        if iid not in original or iid not in gold or (not draft and not row["semantic_equivalence_checked"]):
             raise ValueError(f"{key}: requires original prediction, gold and equivalent meaning")
         if (iid, group) in seen:
             raise ValueError(f"{key}: duplicate transformation")
@@ -126,6 +131,29 @@ def compare(original, variant, manifest, gold):
     }
 
 
+def retrieval_check(originals, variants, manifest, budget):
+    results = defaultdict(list)
+
+    def selected(record):
+        claim = record["claim"]["text"]
+        hints = analyze_claim(claim)
+        ranking = BM25Index(paper_for(record)["blocks"]).rank(
+            claim, hints["names"] + hints["numbers"] + hints["metrics"]
+        )
+        blocks = [block for block, _ in ranking]
+        return [block["bid"] for block in blocks[:5]], pack_context(blocks, budget)[1]
+
+    for iid, row in manifest.items():
+        old_top, old_visible = selected(originals[row["source_instance_id"]])
+        new_top, new_visible = selected(variants[iid])
+        results[row["transformation"]].append((old_top == new_top, old_visible == new_visible))
+    return {
+        kind: {"same_top_five": fraction(sum(top for top, _ in rows), len(rows)),
+               "same_context_ids": fraction(sum(visible for _, visible in rows), len(rows))}
+        for kind, rows in results.items()
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description="Prepare and score the two robustness transformations.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -133,13 +161,24 @@ def main():
     build.add_argument("--inputs", type=Path, required=True)
     build.add_argument("--checked-paraphrases", type=Path, required=True)
     build.add_argument("--output-dir", type=Path, required=True)
+    build.add_argument("--draft", action="store_true", help="build provisional inputs with unchecked paraphrases")
     check = commands.add_parser("compare")
     for name in ("original", "variants", "manifest", "gold", "inputs", "variant-inputs"):
         check.add_argument(f"--{name}", type=Path, required=True)
+    check.add_argument("--draft", action="store_true", help="compare provisional variants against manual notes")
+    retrieval = commands.add_parser("retrieval", help="compare block selection without calling a model")
+    for name in ("manifest", "inputs", "variant-inputs"):
+        retrieval.add_argument(f"--{name}", type=Path, required=True)
+    retrieval.add_argument("--max-context-chars", type=int, default=6500)
     args = parser.parse_args()
     try:
         if args.command == "prepare":
-            prepare(args.inputs, args.checked_paraphrases, args.output_dir, 8)
+            prepare(args.inputs, args.checked_paraphrases, args.output_dir, 8, draft=args.draft)
+        elif args.command == "retrieval":
+            originals = load_records(args.inputs, "input")
+            variants = load_records(args.variant_inputs, "input")
+            manifest = load_records(args.manifest, "variant", key="variant_instance_id")
+            print(json.dumps(retrieval_check(originals, variants, manifest, args.max_context_chars), indent=2))
         else:
             original = load_records(args.original, "prediction")
             variants = load_records(args.variants, "prediction")
@@ -147,12 +186,15 @@ def main():
             cross_check("prediction", original, load_records(args.inputs, "input"))
             cross_check("prediction", variants, load_records(args.variant_inputs, "input"))
             cross_check("annotation", gold, load_records(args.inputs, "input"))
-            if any(row["method"] != "final" or row["review_status"] not in {"agreed", "resolved"}
-                   for row in gold.values()):
-                raise ValueError("--gold must contain only adjudicated final annotations")
+            reference = "manual" if args.draft else "final"
+            if any(row["method"] != reference for row in gold.values()) or (
+                not args.draft and any(row["review_status"] not in {"agreed", "resolved"} for row in gold.values())
+            ):
+                raise ValueError(f"--gold must contain only {reference} annotations")
             manifest = load_records(args.manifest, "variant", key="variant_instance_id")
-            print(json.dumps(compare(original, variants, manifest, gold), ensure_ascii=False, indent=2))
-    except (OSError, ValueError) as exc:
+            results = {"reference": reference, **compare(original, variants, manifest, gold, draft=args.draft)}
+            print(json.dumps(results, ensure_ascii=False, indent=2))
+    except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"{exc}\n")
 
 

@@ -84,6 +84,8 @@ def main():
     parser.add_argument("--inputs", type=Path, required=True)
     parser.add_argument("--corrected", type=Path)
     parser.add_argument("--paper-id", help="restrict metrics to a particular paper")
+    parser.add_argument("--reference", choices=("final", "manual"), default="final",
+                        help="use manual only for a provisional comparison")
     args = parser.parse_args()
     try:
         inputs = load_records(args.inputs, "input")
@@ -97,10 +99,14 @@ def main():
                     for iid in list(records):
                         if inputs[iid]["paper_id"] != args.paper_id:
                             del records[iid]
-        if any(row["method"] != "final" or row["review_status"] not in {"agreed", "resolved"}
-               for row in gold.values()):
+        if any(row["method"] != args.reference for row in gold.values()):
+            raise ValueError(f"--gold must contain only {args.reference} annotations")
+        if args.reference == "final" and any(
+            row["review_status"] not in {"agreed", "resolved"} for row in gold.values()
+        ):
             raise ValueError("--gold must contain only adjudicated final annotations")
-        print(json.dumps(score(gold, pred, corrected), ensure_ascii=False, indent=2))
+        results = {"reference": args.reference, **score(gold, pred, corrected)}
+        print(json.dumps(results, ensure_ascii=False, indent=2))
     except (OSError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")
 

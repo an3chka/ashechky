@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from src.agent import agent
 from src.baseline import baseline
@@ -9,6 +10,17 @@ from src.llm import APIModel, LocalModel, ModelError
 from src.paper_loader import jsonl, load_records, paper_for, write_jsonl
 from src.retrieval import BM25Index
 from src.validation import validate, validate_eids
+
+
+def save_checkpoint(path, logs):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as pending:
+        temporary = Path(pending.name)
+    try:
+        write_jsonl(temporary, logs)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def completed_from_log(path, inputs, indexes, settings):
@@ -122,6 +134,7 @@ def main():
             result, log = reused[item["instance_id"]]
             predictions.append(result)
             logs.append(log)
+            save_checkpoint(log_path, logs)
             continue
         claim = item["claim"]["text"]
         log = {
@@ -149,8 +162,9 @@ def main():
         log["model_calls"] = sum(
             stage["stage"] in {"verification", "self_check"} for stage in log["stages"]
         )
+        save_checkpoint(log_path, logs)
+        print(f"{len(logs)}/{len(inputs)} processed: {item['instance_id']}", flush=True)
 
-    write_jsonl(log_path, logs)
     if len(predictions) != len(inputs):
         parser.exit(1, f"{len(predictions)}/{len(inputs)} valid predictions. See {log_path}.\n")
     write_jsonl(args.output, predictions)
