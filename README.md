@@ -1,86 +1,99 @@
 # Ашечки | SciAudit
 
-Проверяем, помогает ли поиск по статье и отдельная перепроверка улучшить ответы одной и той же языковой модели. Входом служат утверждение и структурированный полный текст статьи, выходом служат вердикт, ID доказательств и короткое обоснование.
+SciAudit проверяет научные утверждения по тексту статьи. На входе — утверждение и статья, разбитая на блоки с постоянными ID. На выходе — вердикт, ссылки на блоки и краткое обоснование.
 
-Основной прогон готов. В репозитории есть [согласованная разметка](data/submission/final_annotations.jsonl), [ответы обычной Qwen](data/submission/llm_raw.jsonl), [ответы агента](data/submission/agent_raw.jsonl) и [отчёт со сравнением](reports/report.md). Обычная Qwen совпала с согласованными вердиктами в 8 случаях из 12, агент в 7.
+Мы сравнили обычную Qwen за один запрос и агента, который отдельно ищет доказательства, выносит вердикт и перепроверяет его. На 12 утверждениях обычная Qwen совпала с согласованной разметкой в **8 случаях**, агент — в **7**. Все сырые ответы и результаты человеческой проверки сохранены. [Отчёт](reports/report.md) · [Вклад участниц](reports/contributions.md)
 
-Для [теста устойчивости](data/drafts/robustness/) готовы все 16 ответов. Перефразировки остаются черновыми до независимой проверки смысла.
+## Что где лежит
 
-## Установка и запуск
+| Путь | Содержимое |
+|---|---|
+| [`data/papers/`](data/papers/) | Полные машиночитаемые тексты CUB и IFBench, источники и лицензии. |
+| [`data/submission/`](data/submission/) | Утверждения (`inputs.jsonl`), источники (`paper_sources.jsonl`), ручная разметка (`manual.jsonl`), исходные ответы и человеческие исправления (`llm_*.jsonl`, `agent_*.jsonl`), взаимная проверка (`reviews.jsonl`) и итоговая разметка (`final_annotations.jsonl`). |
+| [`data/robustness/`](data/robustness/) | Восемь подтверждённых перефразировок, 16 вариантов входа, манифест и сохранённые ответы агента. `original_inputs.jsonl` ссылается на версии статей из прогона. |
+| [`src/`](src/) и [`run.py`](run.py) | Поиск, запросы к модели, проверка структуры ответов и запуск обоих методов. |
+| [`logs/`](logs/) и [`reports/`](reports/) | Промежуточные шаги и настройки прогонов, расчёты устойчивости, отчёт и распределение вклада. |
 
-Установите зависимости в окружении Python 3.10+ и запускайте команды из корня репозитория.
+## Проверка результатов без запуска модели
+
+Запускайте команды **из корня репозитория `ashechky`**. Пример для Bash и Python 3.10+:
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
 
-Для общего эксперимента планируется Qwen2.5-7B-Instruct GGUF `Q4_K_M`. Запустите [официальный сервер llama.cpp](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF#quickstart) локально или используйте совместимый сервер с этой моделью. В примере ниже имя модели фиксируется параметром `--alias`.
-
-```bash
-llama-server -hf Qwen/Qwen2.5-7B-Instruct-GGUF:Q4_K_M --host 127.0.0.1 --port 8080 --ctx-size 8192 --alias qwen2.5-7b-q4
-```
-
-В другом терминале задайте адрес сервера и модель. Если внешний сервер требует ключ, используйте переменную `SCIAUDIT_API_KEY` в окружении.
-
-```bash
-export SCIAUDIT_API_BASE=http://127.0.0.1:8080/v1
-export SCIAUDIT_MODEL=qwen2.5-7b-q4
-python run.py --method baseline --input data/examples/inputs.jsonl --output outputs/demo_baseline.jsonl
-python run.py --method agent --input data/examples/inputs.jsonl --output outputs/demo_agent.jsonl
-```
-
-Короткий тест можно выполнить с уже скачанной моделью Transformers, указав `--local-model /path/to/snapshot`. Для сравнения на реальных статьях фиксируются одна модель, одна квантизация и одинаковые ограничения контекста и ответа для обоих режимов.
-
-## Воспроизведение эксперимента
-
-В `data/submission/inputs.jsonl` есть 12 утверждений, по шесть на статью. `data/submission/manual.jsonl` содержит записи по обеим статьям. Для записей CUB поле `human_minutes` хранит оценку в 3 минуты для каждого утверждения, середину указанного участницей диапазона 1–5 минут. Индивидуальные времена не замерялись. Время проверки ответов моделей записывается отдельно и используется при сравнении методов.
-
-```bash
-python scripts/validate.py --kind input --path data/submission/inputs.jsonl
-python scripts/validate.py --kind annotation --path data/submission/manual.jsonl --inputs data/submission/inputs.jsonl
 python scripts/check_submission.py --data-dir data/submission
 ```
 
-До просмотра ответов моделей соберите самостоятельную разметку по обеим статьям. Используйте синтетический пример и CUB для отладки. Контрольную статью IFBench запускайте с зафиксированной версией кода и настройками.
+На экране должно появиться `All submission records are present and valid.` Для пересчёта основного сравнения и времени человеческой проверки:
 
 ```bash
-python run.py --method baseline --input data/submission/inputs.jsonl --output data/submission/llm_raw.jsonl --max-context-chars 6500
-python run.py --method agent --input data/submission/inputs.jsonl --output data/submission/agent_raw.jsonl --max-context-chars 6500
-python scripts/validate.py --kind prediction --path data/submission/agent_raw.jsonl --inputs data/submission/inputs.jsonl
+python scripts/score.py --inputs data/submission/inputs.jsonl \
+  --gold data/submission/final_annotations.jsonl \
+  --pred data/submission/llm_raw.jsonl --corrected data/submission/llm_corrected.jsonl
+
+python scripts/score.py --inputs data/submission/inputs.jsonl \
+  --gold data/submission/final_annotations.jsonl \
+  --pred data/submission/agent_raw.jsonl --corrected data/submission/agent_corrected.jsonl
 ```
 
-Baseline получает всю статью, если она помещается в лимит, иначе отбирает блоки обычным BM25. Агент извлекает из утверждения имена, метрики и числа, использует их при ранжировании, получает предварительный вердикт и отдельным запросом перепроверяет его. Логи содержат настройки, видимые модели блоки, промежуточные ответы и технические отказы. Техническая ошибка ответа фиксируется в логе, а для такого запуска команда возвращает ненулевой код.
+Обе команды печатают JSON с точностью вердиктов, совпадением ID доказательств и статистикой исправлений. Добавьте `--paper-id IFBENCH`, чтобы оставить только контрольную статью.
 
-Если локальный сервер ответил с тайм-аутом, повторите команду с тем же набором и теми же настройками модели. Укажите файл прошлого прогона через `--resume-log`, новый файл для лога через `--log` и при необходимости увеличьте `--request-timeout`. Валидные ответы из предыдущего прогона будут использованы повторно.
-
-После проверки ответов моделей отдельно запишите исправления и реальное время в `llm_corrected.jsonl` и `agent_corrected.jsonl`. Черновики `data/drafts/reviews_for_*.jsonl` перечисляют примеры для независимой проверки. После сверки с оригиналом заполните поля, соберите `reviews.jsonl` и согласуйте `final_annotations.jsonl`. Скрипт метрик возвращает точность вердиктов, micro-precision и micro-recall по ID блоков, случаи ошибок и статистику исправлений.
-
-В правках обычной Qwen сохранены значения времени от 1,5 до 2,5 минуты. В правках агента одна минута на ответ остаётся ориентировочной оценкой. Эти значения нельзя использовать для сравнения скорости методов.
+Финальный расчёт устойчивости по сохранённым ответам:
 
 ```bash
-python scripts/score.py --inputs data/submission/inputs.jsonl --gold data/submission/final_annotations.jsonl --pred data/submission/llm_raw.jsonl --corrected data/submission/llm_corrected.jsonl
-python scripts/score.py --inputs data/submission/inputs.jsonl --gold data/submission/final_annotations.jsonl --pred data/submission/agent_raw.jsonl --corrected data/submission/agent_corrected.jsonl
+python scripts/robustness.py compare \
+  --original data/submission/agent_raw.jsonl \
+  --variants data/robustness/predictions.jsonl \
+  --manifest data/robustness/manifest.jsonl \
+  --gold data/submission/final_annotations.jsonl \
+  --inputs data/robustness/original_inputs.jsonl \
+  --variant-inputs data/robustness/inputs.jsonl
 ```
 
-Добавьте `--paper-id IFBENCH`, чтобы отдельно увидеть результат на контрольной статье. Совпадение ID измеряет согласие по блокам и может не засчитывать другое корректное доказательство того же утверждения, поэтому выбранные ошибки нужны и для качественного разбора.
+Ожидаемый отчёт по всем 16 вариантам — [`reports/robustness_metrics.json`](reports/robustness_metrics.json).
 
-До согласования итогов можно предварительно сравнить ответы с ручными записями. В этом случае передайте `--gold data/submission/manual.jsonl --reference manual`.
+## Новый прогон модели
 
-## Устойчивость
-
-Подготовьте минимум восемь строк с полями `instance_id`, `paraphrase`, `author_id`, `checked_by` и `semantic_equivalence_checked`. Укажите второго участника и выставьте `true` после проверки, что смысл каждой перефразировки сохранился. Скрипт автоматически создаёт второй вариант с изменёнными пробелами и переносами в статье и проверяет сохранение слов и ID блоков.
+В эксперименте использовали [Qwen2.5-7B-Instruct GGUF `Q4_K_M`](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF) и локальный [сервер llama.cpp](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) с интерфейсом Chat Completions. Быстрый запуск сервера, если `llama-server` уже установлен:
 
 ```bash
-python scripts/robustness.py prepare --inputs data/submission/inputs.jsonl --checked-paraphrases data/robustness/checked_paraphrases.jsonl --output-dir data/robustness
-python run.py --method agent --input data/robustness/inputs.jsonl --output data/robustness/predictions.jsonl --max-context-chars 6500
-python scripts/robustness.py compare --original data/submission/agent_raw.jsonl --variants data/robustness/predictions.jsonl --manifest data/robustness/manifest.jsonl --gold data/submission/final_annotations.jsonl --inputs data/submission/inputs.jsonl --variant-inputs data/robustness/inputs.jsonl
+llama-server -hf Qwen/Qwen2.5-7B-Instruct-GGUF:Q4_K_M \
+  --host 127.0.0.1 --port 8080 --ctx-size 8192 --parallel 1 \
+  --seed 42 --alias qwen2.5-7b-q4
 ```
 
-Фиксируйте одинаковые настройки основного и дополнительных запусков. Используйте доли неизменных вердиктов и наборов ID, точность до и после, а также два примера, чтобы объяснить влияние перефразировки или форматирования.
+Для воспроизведения сохранённого эксперимента используйте сборку llama.cpp `b12977` и GGUF из ревизии `bb5d59e`: укажите путь к этому файлу через `-m` вместо `-hf`. Версия кода для экспериментального прогона — [`105bdd9`](https://github.com/an3chka/ashechky/commit/105bdd9f956ce947849b28f4db923b05a66153b6). В текущем репозитории сохранена копия исходного IFBench с того прогона, на неё ссылается `data/robustness/original_inputs.jsonl`.
 
-Чтобы повторить предварительную проверку поиска, соберите черновые варианты и сравните выбранные блоки. В манифесте перефразировки при этом сохраняют статус непроверенных.
+Во втором терминале из корня репозитория активируйте то же окружение и проверьте подключение на синтетическом примере:
 
 ```bash
-python scripts/robustness.py prepare --inputs data/submission/inputs.jsonl --checked-paraphrases data/drafts/paraphrases.jsonl --output-dir data/drafts/robustness --draft
-python scripts/robustness.py retrieval --inputs data/submission/inputs.jsonl --variant-inputs data/drafts/robustness/inputs.jsonl --manifest data/drafts/robustness/manifest.jsonl
+source .venv/bin/activate
+export SCIAUDIT_API_BASE=http://127.0.0.1:8080/v1
+export SCIAUDIT_MODEL=qwen2.5-7b-q4
+
+python run.py --method baseline --input data/examples/inputs.jsonl \
+  --output outputs/demo_baseline.jsonl --log outputs/demo_baseline.log.jsonl
+python run.py --method agent --input data/examples/inputs.jsonl \
+  --output outputs/demo_agent.jsonl --log outputs/demo_agent.log.jsonl
 ```
+
+Каждая команда записывает одну строку ответа и лог. Для внешнего совместимого сервера с авторизацией задайте ключ через `SCIAUDIT_API_KEY`.
+
+Для прогона на всех 12 исходных утверждениях команды ниже сохраняют новые файлы в `outputs/`:
+
+```bash
+python run.py --method baseline --input data/robustness/original_inputs.jsonl \
+  --output outputs/llm_raw.jsonl --log outputs/llm_run.log.jsonl \
+  --max-context-chars 6500 --max-output-tokens 384
+
+python run.py --method agent --input data/robustness/original_inputs.jsonl \
+  --output outputs/agent_raw.jsonl --log outputs/agent_run.log.jsonl \
+  --max-context-chars 6500 --max-output-tokens 384
+
+python scripts/validate.py --kind prediction --path outputs/agent_raw.jsonl \
+  --inputs data/robustness/original_inputs.jsonl
+```
+
+Обычная Qwen делает один запрос на утверждение, агент — два. При тайм-ауте предыдущий лог можно передать через `--resume-log`, а для нового лога указать отдельный путь через `--log`. При необходимости увеличьте `--request-timeout`. Для отдельного прогона устойчивости используйте `--input data/robustness/inputs.jsonl` с теми же настройками агента и отдельными путями вывода и лога.
