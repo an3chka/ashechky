@@ -359,7 +359,7 @@
       "kind": "text",
       "section": "4.1 Training on Multiple Constraints",
       "page": 5,
-      "text": "We find that training on a combination of constraints improves both in-domain and out-of-domain performance. As displayed in Figure 3, training on a bigger combination of constraints leads to better performance, compared to training on only up to 3 constraints per instance. Interestingly, instructions in IFEval have up to 3 constraints and up to 2 constraints in IFBench, but training on up to 5 or 6 constraints still leads to better generalization on these benchmarks. Also on the out-of-domain benchmark IFBench, the best performance is achieved when training on more than one constraint per instance (Table 1)."
+      "text": "We find that training on a combination of constraints improves both in-domain and out-of-domain performance. As displayed in Figure 2, training on a bigger combination of constraints leads to better performance, compared to training on only up to 3 constraints per instance. Interestingly, instructions in IFEval have up to 3 constraints and up to 2 constraints in IFBench, but training on up to 5 or 6 constraints still leads to better generalization on these benchmarks. Also on the out-of-domain benchmark IFBench, the best performance is achieved when training on more than one constraint per instance (Table 1)."
     },
     {
       "bid": "b049",
